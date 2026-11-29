@@ -79,7 +79,7 @@ def test_simulate_category_without_funds() -> None:
         NavRecord("B", date(2024, 1, d), D(100 + d), "SAMPLE") for d in range(1, 29)
     )
     req = SimulateRequest.model_validate({**SCENARIO, "profile": "growth"})
-    with pytest.raises(CalculatorError, match="no funds in category: mixed_sicav"):
+    with pytest.raises(CalculatorError, match="no funds in category: equity_sicav"):
         CalculatorService(repo).simulate(req)
 
 
@@ -142,3 +142,16 @@ def test_decimals_serialise_as_strings(service: CalculatorService) -> None:
     line = dumped["plans"][0]["allocations"][0]
     assert line["amount_tnd"] == "800.000"
     assert isinstance(line["percent"], str)
+
+
+def test_core_errors_become_calculator_errors(service: CalculatorService) -> None:
+    unchecked = MakePlanRequest.model_construct(
+        amount=D("-1"),
+        months=12,
+        risk_tolerance="medium",
+        has_emergency_fund=True,
+        national_bond_open=False,
+        profile=None,
+    )
+    with pytest.raises(CalculatorError, match="negative"):
+        service.make_plan(unchecked)
