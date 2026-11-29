@@ -130,6 +130,26 @@ docker-compose.yml
   millimes; `return_rate` is a fraction with 6 decimals. No randomness.
 - Fewer than `min_windows` windows (or none) → `InsufficientHistoryError` with a clear message.
 
+## Calculator MCP server (Day 5, `calculator/mcp_server.py`)
+- SDK: official MCP Python SDK, pinned `mcp>=1.30,<2` (`FastMCP`). mcp 2.x renamed FastMCP to
+  `MCPServer`, and `langchain-mcp-adapters` (Day 6) still requires `mcp<2`.
+- Layers: `schemas.py` (pydantic in/out) → `service.py` (`CalculatorService`, repository injected)
+  → `mcp_server.py` (`build_server(repository)`). The API (Day 8) reuses schemas and service.
+- Tools (all read-only, deterministic):
+  - `make_plan(amount, months, risk_tolerance, has_emergency_fund, national_bond_open=false,
+    profile=null)` → both plans (or one profile) + disclaimer.
+  - `simulate(same inputs)` → per profile: the plan, window count/range, bad/average/good
+    outcomes; `method`, `data_sources` (e.g. `["SAMPLE"]`), disclaimer. Category history = equal-
+    weight index of the category's funds.
+  - `fund_stats(fund_id | category)` → one fund's stats, or category stats plus every fund (ids).
+  - `get_nav_history(fund_id, start?, end?)` → fund + NAV points.
+- Validation: amount > 0, ≤ 10,000,000 TND, ≤ 3 decimals, finite; months 1–360 (strict int);
+  enums; strict booleans; unknown fields refused; start ≤ end; exactly one of fund_id/category.
+- Output: Decimals are JSON strings, dates ISO. Errors: invalid input and known calculator errors
+  are short tool errors; anything unexpected is logged and returned as "internal error in <tool>".
+- Run: `python -m backend.calculator.mcp_server [--sample] [--db-url URL]
+  [--transport stdio|streamable-http]`.
+
 ## Phases
 | Day | Phase | Done when |
 |---|---|---|
