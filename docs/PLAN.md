@@ -170,6 +170,31 @@ docker-compose.yml
 - Prompts live in `agents/prompts/` (`intake_system.md`, `questions.toml`).
 - CLI: `python -m backend.agents.cli [--sample] [--db-url]` (`make chat`).
 
+## Agents part 2 (Day 7, `agents/` + `safety/`)
+- Graph after `calculate`: fan-out to `cautious_agent` and `growth_agent` (cheap model, run in
+  parallel; `arguments` has a merge reducer), fan-in to `moderator_summary` (strong model) →
+  `safety_check` → `finalize` | back to `moderator_summary` (max `MAX_REWRITES = 2`) |
+  `safe_answer`. If `make_plan` fails, the graph ends after `calculate` (no debate).
+- `facts.py`: `tool_facts(state)` = verbatim tool outputs (plans, simulations without the repeated
+  plan, simulation_error, data_sources). Debaters and moderator see ONLY this JSON (+ the answer
+  language), never the conversation; the safety check uses the same facts.
+- `safety/rules.py` (no AI): every number in the draft must appear in the facts (formats
+  normalised: `1,057.332`, `1 057,332`, `1.057,332`; rounding to the shown decimals allowed when
+  ≥ 2 significant digits; return rates may be quoted as %; whole-year horizons); promise words
+  EN/FR (guaranteed, risk-free, sure profit, garanti, sans risque, rendement assuré...) unless
+  negated ("not guaranteed", "rien n'est garanti"); verdict phrases (I recommend, you should
+  choose, je vous recommande...); `with_disclaimer` always appends the calculator disclaimer.
+  Feedback lines are fed back to the moderator on a rewrite. Numbers written in words are not
+  checked (prompts ask for digits; the Day 10 LLM judge covers the rest).
+- `safe_answer`: neutral fr/en template (`prompts/answers.toml`) filled by code from the tool
+  outputs only.
+- `tracing.py`: `langfuse_callbacks()` → one Langfuse `CallbackHandler` attached to the compiled
+  graph with `with_config(callbacks=...)`, so every node and LLM call is traced; `[]` when the
+  keys are absent; SDK v3 (`langfuse.langchain`) or v2 (`langfuse.callback`), package optional.
+- Prompts: `debater_cautious.md`, `debater_growth.md`, `moderator_system.md`,
+  `moderator_rewrite.md`, `answers.toml`. Test fakes: `ScriptedChatModel` (ordered) and
+  `KeyedChatModel` (reply chosen by system prompt, for the parallel debaters).
+
 ## Phases
 | Day | Phase | Done when |
 |---|---|---|
