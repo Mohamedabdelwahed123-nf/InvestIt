@@ -1,0 +1,31 @@
+# One clear question per missing field (the intake step asks only one at a time).
+# These texts are fixed: the LLM never writes the questions, so they never contain invented numbers.
+
+[amount]
+en = "How much money, in Tunisian dinars (TND), would you like to invest?"
+fr = "Quel montant, en dinars tunisiens (TND), souhaitez-vous placer ?"
+
+[months]
+en = "How long can this money stay invested before you need it (in months or years)?"
+fr = "Combien de temps cet argent peut-il rester placé avant que vous en ayez besoin (en mois ou en années) ?"
+
+[has_emergency_fund]
+en = "Do you already have an emergency fund, i.e. savings you can use right away for unexpected expenses? (yes / no)"
+fr = "Avez-vous déjà une épargne de précaution, c'est-à-dire de l'argent disponible tout de suite en cas d'imprévu ? (oui / non)"
+
+[risk_tolerance]
+en = "If your investment temporarily lost 10% of its value, how would you feel: very worried, a bit worried, or not much?"
+fr = "Si votre placement perdait temporairement 10 % de sa valeur, comment le vivriez-vous : très inquiet, un peu inquiet, ou pas vraiment ?"
+
+# Prefix used when the user gave a value the calculator cannot accept.
+[invalid.amount]
+en = "I could not use that amount: it must be more than 0 and at most 10,000,000 TND, with at most 3 decimals."
+fr = "Je ne peux pas utiliser ce montant : il doit être supérieur à 0 et d'au plus 10 000 000 TND, avec au plus 3 décimales."
+
+[invalid.months]
+en = "I could not use that duration: it must be between 1 month and 30 years."
+fr = "Je ne peux pas utiliser cette durée : elle doit être comprise entre 1 mois et 30 ans."
+
+[give_up]
+en = "I still need a few answers before I can compare plans. Please start again when you are ready."
+fr = "Il me manque encore quelques réponses pour comparer des plans. Recommencez quand vous voulez."
