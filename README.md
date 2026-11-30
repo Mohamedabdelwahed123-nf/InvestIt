@@ -71,6 +71,21 @@ backend.calculator.mcp_server --sample`. Example call: `make_plan` with
 `{"amount": "1000", "months": 12, "risk_tolerance": "medium", "has_emergency_fund": true}`.
 `--sample` serves the synthetic SAMPLE funds (not real data).
 
+## Terminal chat / Chat dans le terminal
+The agent graph (part 1) asks the missing questions one at a time (French or English), then calls
+the calculator MCP server and prints both plans with their past bad / average / good outcomes.
+The debate and the moderator's explanation come next.
+
+```bash
+make chat                                   # SAMPLE data; calculator started as a stdio subprocess
+uv run python -m backend.agents.cli         # Postgres from DATABASE_URL
+```
+
+With `LLM_PROVIDER=fake` (default) no API key is needed: a small offline keyword reader replaces
+the LLM (it understands simple answers like "1000 TND", "2 ans", "oui", "a bit worried"). Set
+`LLM_PROVIDER`, `LLM_MODEL`, `LLM_MODEL_CHEAP` and `LLM_API_KEY` in `.env` and install the matching
+`langchain-<provider>` package to use a real model.
+
 ## Layout
 ```
 backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ · api/ (FastAPI) · data/ · db/ · tests/
