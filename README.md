@@ -38,6 +38,39 @@ make up                     # Postgres 16 + pgvector and Langfuse via Docker Com
 Status: backend under construction.
 The frontend (Next.js) comes last.
 
+## Calculator MCP server / Serveur MCP du calculateur
+The calculator (no AI) is exposed as an [MCP](https://modelcontextprotocol.io) server with four
+read-only tools: `make_plan`, `simulate`, `fund_stats`, `get_nav_history`. Amounts are TND strings
+with 3 decimals (e.g. `"1000.000"`), rates are fractions (`0.05` = 5%), and every plan/simulation
+result carries the disclaimer "estimate, not advice".
+
+```bash
+make mcp                                                   # stdio, SAMPLE data, no database
+uv run python -m backend.calculator.mcp_server             # stdio, Postgres from DATABASE_URL
+uv run python -m backend.calculator.mcp_server --sample --transport streamable-http
+                                                           # HTTP on http://127.0.0.1:8000/mcp
+```
+
+Connect an MCP client (Claude Desktop, MCP Inspector, LangChain `langchain-mcp-adapters`...) with
+a stdio entry such as:
+
+```json
+{
+  "mcpServers": {
+    "invesit-calculator": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/InvestIt",
+               "python", "-m", "backend.calculator.mcp_server", "--sample"]
+    }
+  }
+}
+```
+
+Or inspect it interactively: `npx @modelcontextprotocol/inspector uv run python -m
+backend.calculator.mcp_server --sample`. Example call: `make_plan` with
+`{"amount": "1000", "months": 12, "risk_tolerance": "medium", "has_emergency_fund": true}`.
+`--sample` serves the synthetic SAMPLE funds (not real data).
+
 ## Layout
 ```
 backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ · api/ (FastAPI) · data/ · db/ · tests/
