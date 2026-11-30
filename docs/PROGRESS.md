@@ -241,3 +241,63 @@
    pydantic docs link); model-level errors use our own short wording.
 6. Earlier open items still stand (Day 4 plan rules, short horizons, national bond flag, equity
    FCP, long-horizon simulation; LLM provider, Langfuse v2 vs v3, branch protection on `main`).
+
+## Day 6 — Agents part 1: state, intake, calculation (2026-11-30) ✅
+**Branch:** `day-6`
+
+### Done
+- Dependencies: `langgraph` 1.2, `langchain-core` 1.8, `langchain-mcp-adapters` 0.3 (keeps
+  `mcp` at 1.30, `<2`). No provider package added (provider still not chosen).
+- `agents/llm.py`: `make_llm("strong" | "cheap")` reads `LLM_PROVIDER` / `LLM_MODEL` /
+  `LLM_MODEL_CHEAP` / `LLM_API_KEY`; anthropic, openai, mistral, google, ollama imported lazily
+  with a clear "uv add langchain-<provider>" error; missing model/key → `LLMConfigError` (the key
+  never appears in messages). `fake` → `OfflineChatModel`.
+- Fake LLMs: `agents/testing.py` `ScriptedChatModel` (ordered scripted replies, structured
+  output, records every prompt, fails loudly when exhausted) for tests/evals; `agents/offline.py`
+  `OfflineChatModel`, a keyword/regex reader (fr/en) so the CLI runs with no key.
+- `agents/state.py`: `InvesitState` with every field from the task (+ language, missing,
+  invalid, questions_asked, calc_error, data_sources, disclaimer).
+- Intake: the moderator (strong model) fills `IntakeExtraction` by structured output. The LLM
+  only transcribes; code parses the amount (`Decimal`, same bounds as the calculator) and the
+  horizon (years × 12, half-up). Missing/invalid → `ask` node asks ONE fixed question with
+  `interrupt()`, in the user's language, with the reason when a value was refused; after 8
+  questions the graph ends politely.
+- Calculate: `make_plan` + `simulate` through `langchain-mcp-adapters`; tool JSON stored verbatim
+  in `plan_cautious`, `plan_growth`, `sims` (by profile). Short history → plans kept,
+  `calc_error` set. The calculator server got a `--log-level` option so the stdio subprocess is quiet.
+- `agents/graph.py` (`build_graph(strong_llm, tools, checkpointer)`, in-memory checkpointer by
+  default), prompts in `agents/prompts/` (`intake_system.md`, `questions.toml`),
+  `agents/cli.py` + `make chat`. README and PLAN updated.
+- Hand check: `make chat` → "1000 TND, 12 months, I have an emergency fund, a bit worried" prints
+  Cautious bad/average/good 1,057.332 / 1,066.962 / 1,080.360 TND (same as Days 4–5, SAMPLE).
+
+### Test results
+- `uv run ruff check .` → all checks passed; `uv run ruff format --check .` → clean.
+- `uv run pytest` → 311 passed, 10 skipped (Postgres tests: "TEST_DATABASE_URL is not set" — no
+  Docker/Postgres in this build environment; they run in CI). Coverage 97% total; agents
+  modules 100% except `tools.py` 92% (stdio provider body, exercised by the CLI subprocess test)
+  and `cli.py` 98%.
+- Graph tests use the fake LLM and the real calculator MCP server (in-memory session, SAMPLE):
+  missing info → one question, calculator not called; complete info → calculator called and
+  plans/simulations stored; full French conversation through 3 interrupts (Decimal survives the
+  checkpointer); invalid amount re-asked; give-up; too-short history; tool refusal. The CLI test
+  starts the MCP server as a real stdio subprocess.
+
+### What is left
+- Day 7: cautious + growth debaters (cheap model, parallel), moderator summary, safety rules
+  (numbers must match tool outputs, no promise words), max 2 rewrites, Langfuse.
+- The offline reader is a demo, not an LLM: e.g. "1000,5" (French decimal comma) is read as 10005.
+  A real provider is needed for free-form answers.
+
+### Decisions for the owner
+1. **LLM provider** — still open; `make_llm` supports anthropic / openai / mistral / google /
+   ollama. Pick one, then `uv add langchain-<provider>` and set the `.env` values.
+2. **Cheap model fallback** — if `LLM_MODEL_CHEAP` is empty, the debaters use `LLM_MODEL`.
+   Say if it should be an error instead.
+3. **Fixed questions** — the intake questions are fixed fr/en texts (no LLM-written questions, so
+   no invented numbers). Arabic is not supported yet. OK?
+4. **National bond tranche** — not asked to the user; `national_bond_open=false` until real data
+   (Day 9) can tell whether a tranche is open.
+5. **Question limit** — the graph gives up after 8 questions. Adjust if needed.
+6. **Horizon rounding** — "2.3 years" becomes 28 months (half-up). Fine?
+7. Earlier open items still stand (Langfuse v2 vs v3, branch protection on `main`, Day 4–5 items).
