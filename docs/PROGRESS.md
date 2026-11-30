@@ -301,3 +301,60 @@
 5. **Question limit** — the graph gives up after 8 questions. Adjust if needed.
 6. **Horizon rounding** — "2.3 years" becomes 28 months (half-up). Fine?
 7. Earlier open items still stand (Langfuse v2 vs v3, branch protection on `main`, Day 4–5 items).
+
+## Day 7 — Agents part 2: debate, moderator, safety (2026-11-30) ✅
+**Branch:** `day-7`
+
+### Done
+- Graph completed: `calculate` → `cautious_agent` + `growth_agent` in parallel (cheap model,
+  fan-out / fan-in, `arguments` merged by a reducer) → `moderator_summary` (strong model) →
+  `safety_check` → `finalize`, or back to the moderator with the reasons (max 2 rewrites), then
+  `safe_answer` (template written by code). A `make_plan` refusal still ends right after `calculate`.
+- Debaters and moderator see ONLY the calculator outputs (`agents/facts.py`) + the answer
+  language, never the conversation. Prompts: `debater_cautious.md`, `debater_growth.md`,
+  `moderator_system.md` (explain the trade-off, NO verdict), `moderator_rewrite.md`.
+- `backend/safety/rules.py` (no AI): numbers must appear in the tool outputs (formats normalised:
+  `1,057.332` / `1 057,332` / `1.057,332`, rounding to the shown decimals if ≥ 2 significant
+  digits, return rates as %, whole years); promise words EN/FR blocked unless negated ("not
+  guaranteed" is fine); verdict phrases blocked ("I recommend", "vous devriez choisir"...);
+  empty draft refused; disclaimer always appended (never duplicated).
+- Safe template fr/en (`prompts/answers.toml`): plans, allocations, bad/average/good values or
+  "no simulation" reason — every number filled in by code. Tested to pass the rules itself.
+- Langfuse: `agents/tracing.py` attaches one `CallbackHandler` to the compiled graph
+  (`with_config`), so every node and LLM call is traced; no-op without keys; SDK v3 or v2,
+  package optional (warning if keys are set but the package is missing).
+- CLI: debaters use `make_llm("cheap")`; prints the plans block then the checked answer.
+  README: how to run the CLI with a real key and how to turn tracing on.
+- Fixed: the fake chat models now accept LangChain's `run_manager` argument (plain calls from the
+  debaters failed with a TypeError before).
+
+### Test results
+- `uv run ruff check .` → all checks passed; `uv run ruff format --check .` → clean.
+- `uv run pytest` → 377 passed, 10 skipped (Postgres tests: "TEST_DATABASE_URL is not set" — no
+  Docker/Postgres in this build environment; they run in CI). Coverage 97% total; `safety/rules.py`,
+  `nodes/answer.py`, `nodes/debate.py`, `graph.py`, `tracing.py`, `facts.py` 100%.
+- End-to-end with fake LLMs + the real calculator MCP server (SAMPLE): the 1,000 TND scenario runs
+  fully (intake → calculator → both debaters → moderator → safety → answer + disclaimer);
+  invented number (1200 TND) rejected and rewritten; promise ("guaranteed") rejected and
+  rewritten; three bad drafts → safe template; French template without simulation; a tracing
+  callback sees every node (intake, calculate, both debaters, moderator, safety, finalize).
+- Hand check: `make chat` offline → plans 1,057.332 / 1,066.962 / 1,080.360 TND (Cautious) as on
+  Days 4–6, then the offline moderator line and the disclaimer.
+
+### What is left
+- Day 8: FastAPI (`POST /chat` SSE, funds, stats, health) with a persistent checkpointer.
+- Day 10: LLM judge after the rules; numbers written in words are not caught by the rules yet.
+- No real-model run yet (no provider chosen, no key in this environment).
+
+### Decisions for the owner
+1. **LLM provider** — still open (see Day 6). Needed before any real debate text exists.
+2. **Langfuse SDK** — the compose file runs a Langfuse v2 server, so use `uv add "langfuse<3"`;
+   v3 SDK needs a v3 server (ClickHouse/Redis/S3). The package is not a dependency yet: pick one.
+3. **Show the debaters' arguments?** — today only the moderator's checked answer is shown. If the
+   UI should show both arguments, they must also go through the safety check (easy to add).
+4. **Rounding tolerance** — "1057 TND" is accepted for 1057.332 and "5.7%" for a 5.7332% return.
+   Say if only exact values should pass.
+5. **Verdict phrases** — blocked as safety violations (not in the task's list, added because the
+   moderator must give no verdict). Keep?
+6. Earlier open items still stand (cheap-model fallback, fixed questions/Arabic, national bond,
+   question limit, horizon rounding, branch protection on `main`).
