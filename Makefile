@@ -1,4 +1,4 @@
-.PHONY: install lint format test up down migrate load-sample mcp
+.PHONY: install lint format test up down migrate load-sample mcp chat
 
 install:
 	uv sync
@@ -28,3 +28,6 @@ load-sample:
 
 mcp:
 	uv run python -m backend.calculator.mcp_server --sample
+
+chat:
+	uv run python -m backend.agents.cli --sample
