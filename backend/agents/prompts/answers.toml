@@ -1,0 +1,34 @@
+# Safe template answer, used when the moderator's draft fails the safety check too many times.
+# Every number is filled in by code from the calculator outputs (never by the LLM).
+
+[categories.en]
+bond_sicav = "bond funds (SICAV)"
+national_bond = "national bond"
+mixed_sicav = "mixed funds (SICAV)"
+equity_sicav = "equity funds (SICAV)"
+
+[categories.fr]
+bond_sicav = "SICAV obligataires"
+national_bond = "emprunt national"
+mixed_sicav = "SICAV mixtes"
+equity_sicav = "SICAV actions"
+
+[template.en]
+intro = "The calculator built two plans for {amount} TND over {months} months."
+plan = "{name}: {allocations}; equity exposure {equity}%."
+allocation = "{amount} TND in {category} ({percent}%)"
+outcomes = "{name}, past outcomes over {windows} periods: bad {bad} TND, average {average} TND, good {good} TND."
+no_simulation = "No simulation could be made: {reason}"
+outro = "The growth plan holds more equity, which can move more, up or down. Only you can weigh which trade-off fits your situation."
+cautious = "Cautious plan"
+growth = "Growth plan"
+
+[template.fr]
+intro = "Le calculateur a construit deux plans pour {amount} TND sur {months} mois."
+plan = "{name} : {allocations} ; exposition aux actions {equity} %."
+allocation = "{amount} TND en {category} ({percent} %)"
+outcomes = "{name}, résultats passés sur {windows} périodes : mauvais {bad} TND, moyen {average} TND, bon {good} TND."
+no_simulation = "Aucune simulation n'a pu être faite : {reason}"
+outro = "Le plan Croissance contient plus d'actions, qui peuvent varier davantage, à la hausse comme à la baisse. C'est à vous de peser le compromis qui convient à votre situation."
+cautious = "Plan Prudent"
+growth = "Plan Croissance"

@@ -1,8 +1,9 @@
-"""Chat with Invesit in the terminal (graph part 1: intake questions, then the calculator).
+"""Chat with Invesit in the terminal: intake questions, calculator, debate, checked answer.
 
 Run: uv run python -m backend.agents.cli --sample
-With LLM_PROVIDER=fake (default) an offline keyword reader replaces the LLM. Numbers shown here
-are printed verbatim from the calculator tool outputs.
+With LLM_PROVIDER=fake (default) an offline keyword reader replaces the LLM (no debate text).
+The plans block is printed verbatim from the calculator tool outputs, then the moderator's
+answer that passed the safety check (or the safe template), ending with the disclaimer.
 """
 
 import argparse
@@ -51,9 +52,9 @@ def _plan_lines(plan: dict[str, Any], sim: dict[str, Any] | None, labels: dict) 
 
 
 def render(state: dict[str, Any]) -> str:
-    """Plain-text summary of the calculator outputs stored in the final graph state."""
-    if state.get("final_answer"):
-        return state["final_answer"]
+    """Calculator outputs (when there are plans), then the final answer or the disclaimer."""
+    if not state.get("plan_cautious"):
+        return state.get("final_answer") or ""
     labels = LABELS[state.get("language", "en")]
     sims = state.get("sims") or {}
     lines: list[str] = []
@@ -64,7 +65,8 @@ def render(state: dict[str, Any]) -> str:
         lines.append(f"{labels['nosim']}: {state['calc_error']}")
     if state.get("data_sources"):
         lines.append("Data: " + ", ".join(state["data_sources"]))
-    lines.append(state.get("disclaimer", ""))
+    lines.append("")
+    lines.append(state.get("final_answer") or state.get("disclaimer", ""))
     return "\n".join(lines)
 
 
@@ -88,6 +90,7 @@ def main(argv: Sequence[str] | None = None, read: Reader = input, write: Writer 
     try:
         graph = build_graph(
             strong_llm=make_llm("strong"),
+            cheap_llm=make_llm("cheap"),
             tools=stdio_tools_provider(sample=args.sample, db_url=args.db_url),
         )
         asyncio.run(chat(graph, read, write))
