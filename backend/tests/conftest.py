@@ -22,3 +22,11 @@ def write_csv(tmp_path: Path):
         return path
 
     return _write
+
+
+@pytest.fixture(scope="session")
+def sample_repo():
+    """In-memory repository loaded with the SAMPLE CSVs (no database needed)."""
+    from backend.calculator.service import load_sample_repository
+
+    return load_sample_repository()

@@ -182,3 +182,62 @@
    chain shorter windows, or wait for longer real CMF data (Day 9).
 6. Earlier open items still stand: LLM provider, Langfuse v2 vs v3, branch protection on `main`,
    statistic conventions and TND half-up rounding (Day 3).
+
+## Day 5 — Calculator MCP server (2026-11-29) ✅
+**Branch:** `day-5`
+
+### Done
+- Tests first (RED commit: collection failed on missing modules), then schemas, service and
+  server (GREEN), one commit each.
+- `backend/calculator/schemas.py`: pydantic input models (amount > 0, ≤ 10,000,000 TND, ≤ 3
+  decimals, no NaN/Infinity; months 1–360 strict int; known enums; strict booleans; unknown
+  fields refused; `start ≤ end`; exactly one of `fund_id`/`category`) and output models where
+  every Decimal serialises as a JSON string. Plan/simulation/stats results carry the disclaimer.
+- `backend/calculator/service.py`: `CalculatorService(repository)` — the adapter between the
+  pure core and the Day 2 `FundRepository` (injected; in-memory fake / SAMPLE in tests). Builds
+  each category's history as an equal-weight index of its funds; reports `data_sources`
+  (`["SAMPLE"]` on sample data); maps core errors to a user-safe `CalculatorError`.
+  `load_sample_repository()` gives an in-memory repo filled from the SAMPLE CSVs.
+- `backend/calculator/mcp_server.py`: `build_server(repository)` → FastMCP server
+  `invesit-calculator` with 4 read-only tools `make_plan`, `simulate`, `fund_stats`,
+  `get_nav_history`. Invalid input and known errors → short tool errors; unexpected errors are
+  logged and returned as "internal error in <tool>" (tested: no secret, no traceback leaks).
+  CLI: `python -m backend.calculator.mcp_server [--sample] [--db-url] [--transport
+  stdio|streamable-http]`; `make mcp` runs it on SAMPLE data.
+- Integration tests call every tool through a real MCP `ClientSession` (in-memory transport with
+  the injected repo) and through a real **stdio subprocess** (`--sample`). Also checked by hand
+  over streamable HTTP: 1,000 TND / 12 months / medium → Cautious 1,057.332 / 1,066.962 /
+  1,080.360 TND, Growth 1,027.780 / 1,046.315 / 1,077.447 TND over 522 windows (SAMPLE data,
+  same as the Day 4 sanity run).
+- README: how to run the server and connect an MCP client; `docs/PLAN.md`: "Calculator MCP server".
+
+### Test results
+- `uv run ruff check .` → all checks passed; `uv run ruff format --check .` → clean.
+- `uv run pytest` → 245 passed, 10 skipped (Postgres tests: "TEST_DATABASE_URL is not set" —
+  no Docker/Postgres in this build environment; they run in CI). Total coverage 96%;
+  `calculator/core` 100%, `schemas.py` 100%, `service.py` 100%, `mcp_server.py` 98%
+  (only the `if __name__ == "__main__"` line, exercised by the stdio subprocess test).
+- The MCP tools were only run against the in-memory/SAMPLE repository here; with Postgres they
+  use `SqlFundRepository` (same contract, covered by the Day 2 repository tests in CI).
+
+### What is left
+- Day 6: LLM factory, agent state, intake, calculate node calling these tools (via
+  `langchain-mcp-adapters` or the service directly), CLI.
+- Horizons longer than the history (e.g. 60 months on 3 years of SAMPLE data) still return the
+  tool error "history is too short for 60-month windows"; the agents must explain this.
+
+### Decisions for the owner
+1. **MCP SDK version** — I pinned `mcp>=1.30,<2` and used `FastMCP` as the task says. mcp 2.x
+   (2.3.0) renamed it `MCPServer`, but the latest `langchain-mcp-adapters` still needs `mcp<2`.
+   Upgrade once the adapters support 2.x.
+2. **One call = both profiles** — `make_plan`/`simulate` return Cautious and Growth unless
+   `profile` is given. Fine for the debate graph; say if you prefer one profile per call.
+3. **Amount as JSON number** — strings are recommended in the schema, but numbers are also
+   accepted (pydantic converts them via their text form, still ≤ 3 decimals). Say if numbers
+   should be refused outright.
+4. **Limits** — max amount 10,000,000 TND and max horizon 360 months at the tool boundary
+   (the core still allows 600). Adjust if needed.
+5. **Validation messages** — SDK-level validation errors are pydantic's text (clear, includes a
+   pydantic docs link); model-level errors use our own short wording.
+6. Earlier open items still stand (Day 4 plan rules, short horizons, national bond flag, equity
+   FCP, long-horizon simulation; LLM provider, Langfuse v2 vs v3, branch protection on `main`).
