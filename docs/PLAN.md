@@ -150,6 +150,26 @@ docker-compose.yml
 - Run: `python -m backend.calculator.mcp_server [--sample] [--db-url URL]
   [--transport stdio|streamable-http]`.
 
+## Agents part 1 (Day 6, `agents/`)
+- `llm.py`: `make_llm(role)` — `strong` (moderator) uses `LLM_MODEL`, `cheap` (debaters) uses
+  `LLM_MODEL_CHEAP` (falls back to `LLM_MODEL`). Providers anthropic / openai / mistral / google /
+  ollama are imported lazily (`langchain-<provider>` installed only once chosen), temperature 0.
+  `fake` → `OfflineChatModel` (keyword reader, no key). Tests use `testing.ScriptedChatModel`.
+- `state.py`: `InvesitState` TypedDict (messages with `add_messages`, language, intake fields,
+  missing/invalid, questions_asked, plan_cautious, plan_growth, sims, calc_error, data_sources,
+  disclaimer, arguments, draft, final_answer, rewrites). Money stays `Decimal`.
+- Graph: `START → intake → (ask → intake)* → calculate → END` (`give_up` after 8 questions).
+  - `intake`: strong model with structured output `IntakeExtraction`; the LLM only transcribes
+    (amount as text, horizon as value + unit); code converts years → months (half-up) and
+    validates with the calculator's own pydantic types. Invalid values are cleared and re-asked.
+  - `ask`: ONE fixed question (prompts/questions.toml, fr/en) via `interrupt()`; the answer is
+    appended as messages (`AIMessage(name="ask_<field>")` + `HumanMessage`).
+  - `calculate`: calls `make_plan` then `simulate` through `langchain-mcp-adapters`; stores the
+    tool JSON verbatim. Too-short history → plans kept, `sims=None`, `calc_error` set.
+  - `national_bond_open` is not asked (market fact, not a user answer): false for now.
+- Prompts live in `agents/prompts/` (`intake_system.md`, `questions.toml`).
+- CLI: `python -m backend.agents.cli [--sample] [--db-url]` (`make chat`).
+
 ## Phases
 | Day | Phase | Done when |
 |---|---|---|
