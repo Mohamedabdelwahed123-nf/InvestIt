@@ -1,0 +1,114 @@
+"""Answer: moderator summary -> safety check -> final answer (or rewrite, or safe template).
+
+The moderator (strong model) explains the trade-off with no verdict. The rule-based safety check
+refuses invented numbers, promise words and verdicts; a refused draft goes back to the moderator
+with the reasons, at most MAX_REWRITES times, then a template built by code from the tool outputs
+is used instead. The disclaimer is always appended.
+"""
+
+from typing import Any, Literal
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+
+from backend.agents.facts import facts_message, tool_facts
+from backend.agents.nodes.debate import message_text
+from backend.agents.prompts import answers, load_prompt
+from backend.agents.state import PROFILES, InvesitState, Language
+from backend.calculator.schemas import DISCLAIMER
+from backend.safety.rules import check, with_disclaimer
+
+MAX_REWRITES = 2
+ARGUMENT_TITLES = {
+    "cautious": "Argument for the cautious plan",
+    "growth": "Argument for the growth plan",
+}
+
+
+def _moderator_input(state: InvesitState) -> str:
+    arguments = state.get("arguments", {})
+    parts = [facts_message(state)]
+    parts += [f"{ARGUMENT_TITLES[p]}:\n{arguments.get(p, '(none)')}" for p in PROFILES]
+    return "\n\n".join(parts)
+
+
+async def moderator_summary(state: InvesitState, *, llm: BaseChatModel) -> dict[str, Any]:
+    """Draft the answer; on a rewrite, the refused draft and the reasons are shown."""
+    prompt = [SystemMessage(load_prompt("moderator_system")), HumanMessage(_moderator_input(state))]
+    update: dict[str, Any] = {}
+    feedback = state.get("safety_feedback")
+    if feedback:
+        rewrite = load_prompt("moderator_rewrite").format(draft=state["draft"], feedback=feedback)
+        prompt.append(HumanMessage(rewrite))
+        update["rewrites"] = state.get("rewrites", 0) + 1
+    reply = await llm.ainvoke(prompt)
+    return {**update, "draft": message_text(reply.content)}
+
+
+def safety_check(state: InvesitState) -> dict[str, Any]:
+    draft = (state.get("draft") or "").strip()
+    if not draft:
+        return {"safety_feedback": "- The answer is empty."}
+    result = check(draft, tool_facts(state))
+    return {"safety_feedback": None if result.ok else result.feedback()}
+
+
+def route_after_safety(
+    state: InvesitState,
+) -> Literal["finalize", "moderator_summary", "safe_answer"]:
+    if not state.get("safety_feedback"):
+        return "finalize"
+    if state.get("rewrites", 0) < MAX_REWRITES:
+        return "moderator_summary"
+    return "safe_answer"
+
+
+def _final(state: InvesitState, text: str, name: str) -> dict[str, Any]:
+    answer = with_disclaimer(text, state.get("disclaimer") or DISCLAIMER)
+    return {"final_answer": answer, "messages": [AIMessage(answer, name=name)]}
+
+
+def finalize(state: InvesitState) -> dict[str, Any]:
+    return _final(state, state["draft"] or "", "moderator")
+
+
+def _plan_line(plan: dict[str, Any], texts: dict, labels: dict) -> str:
+    allocations = ", ".join(
+        texts["allocation"].format(
+            amount=a["amount_tnd"],
+            category=labels.get(a["category"], a["category"]),
+            percent=a["percent"],
+        )
+        for a in plan["allocations"]
+    )
+    name = texts[plan["profile"]]
+    return texts["plan"].format(
+        name=name, allocations=allocations, equity=plan["equity_exposure_percent"]
+    )
+
+
+def _outcome_line(sim: dict[str, Any], texts: dict) -> str:
+    values = {o["label"]: o["final_value_tnd"] for o in sim["outcomes"]}
+    return texts["outcomes"].format(
+        name=texts[sim["profile"]], windows=sim["window_count"], **values
+    )
+
+
+def safe_template(state: InvesitState) -> str:
+    """Neutral answer written by code only: every number is a calculator output."""
+    language: Language = state.get("language", "en")
+    texts, labels = answers()["template"][language], answers()["categories"][language]
+    plans = [state["plan_cautious"], state["plan_growth"]]
+    lines = [texts["intro"].format(amount=plans[0]["amount_tnd"], months=plans[0]["months"])]
+    lines += [_plan_line(plan, texts, labels) for plan in plans]
+    sims = state.get("sims")
+    if sims:
+        lines += [_outcome_line(sims[p], texts) for p in PROFILES if p in sims]
+    else:
+        lines.append(texts["no_simulation"].format(reason=state.get("calc_error") or "-"))
+    lines.append(texts["outro"])
+    return "\n".join(lines)
+
+
+def safe_answer(state: InvesitState) -> dict[str, Any]:
+    return _final(state, safe_template(state), "safe_template")

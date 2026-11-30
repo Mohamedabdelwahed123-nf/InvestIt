@@ -31,3 +31,9 @@ def question(field: IntakeField, language: Language, *, invalid: bool = False) -
 
 def give_up_message(language: Language) -> str:
     return _questions()["give_up"][language]
+
+
+@cache
+def answers() -> dict:
+    """Safe template texts and category labels (`prompts/answers.toml`)."""
+    return tomllib.loads((PROMPTS_DIR / "answers.toml").read_text(encoding="utf-8"))

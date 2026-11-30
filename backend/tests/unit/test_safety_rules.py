@@ -1,0 +1,168 @@
+"""Safety rules: numbers must come from tool outputs, no promises, no verdict, disclaimer last."""
+
+from decimal import Decimal
+
+import pytest
+
+from backend.safety.rules import (
+    SafetyResult,
+    Violation,
+    allowed_numbers,
+    check,
+    check_words,
+    readings,
+    with_disclaimer,
+)
+
+TOOLS = {
+    "plans": {
+        "cautious": {
+            "amount_tnd": "1000.000",
+            "months": 12,
+            "allocations": [{"category": "bond_sicav", "percent": "80", "amount_tnd": "800.000"}],
+            "equity_exposure_percent": "10.0",
+            "notes": ["individual stocks are never allocated"],
+            "national_bond_open": False,
+        }
+    },
+    "simulations": {
+        "cautious": {
+            "window_count": 522,
+            "first_window_end": "2024-01-02",
+            "outcomes": [
+                {"label": "bad", "percentile": 10, "final_value_tnd": "1057.332",
+                 "gain_tnd": "57.332", "return_rate": "0.057332"},
+                {"label": "good", "percentile": 90, "final_value_tnd": "1080.360",
+                 "gain_tnd": "80.360", "return_rate": "0.080360"},
+            ],
+        }
+    },
+    "simulation_error": None,
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("token", "expected"),
+    [
+        ("1057.332", {Decimal("1057.332"), Decimal("1057332")}),
+        ("1,057.332", {Decimal("1057.332")}),
+        ("1.057,332", {Decimal("1057.332")}),
+        ("1 057,332", {Decimal("1057.332"), Decimal("1057332")}),
+        ("1\u202f057,332", {Decimal("1057.332"), Decimal("1057332")}),
+        ("57,3", {Decimal("57.3")}),
+        ("1,000,000", {Decimal("1000000")}),
+        ("12", {Decimal(12)}),
+    ],
+)
+def test_number_readings(token: str, expected: set[Decimal]) -> None:
+    assert readings(token) == expected
+
+
+def test_allowed_numbers_cover_values_percentages_dates_and_years() -> None:
+    allowed = allowed_numbers(TOOLS)
+    for value in ["1000", "800", "80", "10", "1057.332", "57.332", "522", "2024", "90"]:
+        assert Decimal(value) in allowed
+    assert Decimal("5.7332") in allowed  # return_rate as a percentage
+    assert Decimal("1") in allowed  # 12 months = 1 year
+    assert Decimal("0") not in allowed  # booleans and None are not numbers
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        "With 1000 TND for 12 months, the cautious plan puts 800 TND (80%) in bond funds.",
+        "In a bad case it ended at 1057.332 TND, in a good case at 1080.360 TND.",
+        "Formats vary: 1,057.332 TND, 1 057,332 DT, 1.000 TND, about 1057 TND or 1057.33.",
+        "The gain was 57,332 TND, i.e. 5.7% (or 5.73 %) over 1 year.",
+        "Based on 522 past windows since 2024, with 10% equity exposure.",
+        "Aucun chiffre ici.",
+    ],
+)
+def test_numbers_from_tool_outputs_pass(draft: str) -> None:
+    assert check(draft, TOOLS).ok
+
+
+@pytest.mark.parametrize(
+    ("draft", "bad"),
+    [
+        ("You could reach 1200 TND.", "1200"),
+        ("Expect 7% per year.", "7"),
+        ("A gain of 57.4 TND.", "57.4"),
+        ("Out of 3 plans.", "3"),
+        ("Le plan donne 1 099,5 DT.", "1 099,5"),
+    ],
+)
+def test_invented_numbers_are_rejected(draft: str, bad: str) -> None:
+    result = check(draft, TOOLS)
+    assert result.violations == (Violation("number", bad),)
+    assert f"'{bad}' is not in the calculator outputs" in result.feedback()
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        "This return is guaranteed.",
+        "A risk-free way to grow your savings.",
+        "There is no risk here.",
+        "A sure profit.",
+        "You can't lose money.",
+        "Your money will definitely grow.",
+        "Ce placement est garanti.",
+        "Un rendement assuré.",
+        "C'est sans risque.",
+        "Un gain sûr, à coup sûr.",
+        "Ce placement est GARANTIE.",
+    ],
+)
+def test_promise_words_are_rejected(draft: str) -> None:
+    violations = check(draft, TOOLS).violations
+    assert violations and {v.kind for v in violations} == {"promise"}
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        "Returns are not guaranteed.",
+        "Nothing is guaranteed.",
+        "Le rendement n'est pas garanti.",
+        "Rien n'est garanti.",
+        "Ce n'est pas sans risque.",
+        "You can lose money.",
+    ],
+)
+def test_honest_warnings_are_not_promises(draft: str) -> None:
+    assert check_words(draft) == []
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        "I recommend the growth plan.",
+        "You should choose the cautious plan.",
+        "The best choice is growth.",
+        "Je vous recommande le plan prudent.",
+        "Vous devriez choisir le plan croissance.",
+    ],
+)
+def test_verdicts_are_rejected(draft: str) -> None:
+    result = check(draft, TOOLS)
+    assert [v.kind for v in result.violations] == ["verdict"]
+    assert "never tell the saver what to pick" in result.feedback()
+
+
+def test_several_problems_are_all_reported() -> None:
+    result = check("Guaranteed 1500 TND, I recommend it.", TOOLS)
+    assert [v.kind for v in result.violations] == ["number", "promise", "verdict"]
+    assert len(result.feedback().splitlines()) == 3
+    assert not result.ok
+
+
+def test_feedback_mentions_promises() -> None:
+    feedback = SafetyResult((Violation("promise", "garanti"),)).feedback()
+    assert feedback == "- 'garanti' is a promise; nothing is certain, remove it."
+
+
+def test_disclaimer_is_appended_once() -> None:
+    assert with_disclaimer("Answer.  ", "Not advice.") == "Answer.\n\nNot advice."
+    assert with_disclaimer("Answer.\n\nNot advice.", "Not advice.") == "Answer.\n\nNot advice."
+    assert with_disclaimer("", "Not advice.") == "Not advice."

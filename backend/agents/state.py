@@ -14,6 +14,15 @@ Language = Literal["fr", "en"]
 RiskTolerance = Literal["low", "medium", "high"]
 IntakeField = Literal["amount", "months", "has_emergency_fund", "risk_tolerance"]
 
+Profile = Literal["cautious", "growth"]
+PROFILES: tuple[Profile, ...] = ("cautious", "growth")
+
+
+def merge_arguments(left: dict[str, str] | None, right: dict[str, str] | None) -> dict[str, str]:
+    """Reducer: the two debaters write their argument in parallel, one key each."""
+    return {**(left or {}), **(right or {})}
+
+
 INTAKE_FIELDS: tuple[IntakeField, ...] = (
     "amount",
     "months",
@@ -45,7 +54,8 @@ class InvesitState(TypedDict, total=False):
     disclaimer: str
 
     # Debate and answer (Day 7)
-    arguments: dict[str, str]
+    arguments: Annotated[dict[str, str], merge_arguments]  # profile -> argument
     draft: str | None
+    safety_feedback: str | None  # why the last draft was refused (None = it passed)
+    rewrites: int  # drafts rewritten after a safety refusal (max MAX_REWRITES)
     final_answer: str | None
-    rewrites: int

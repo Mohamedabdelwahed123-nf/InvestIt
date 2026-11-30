@@ -43,7 +43,11 @@ class ScriptedChatModel(BaseChatModel):
         return response
 
     def _generate(
-        self, messages: list[BaseMessage], stop: list[str] | None = None, **kwargs: Any
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: Any = None,
+        **kwargs: Any,
     ) -> ChatResult:
         text = self._next(messages)
         return ChatResult(generations=[ChatGeneration(message=AIMessage(str(text)))])
@@ -58,3 +62,31 @@ class ScriptedChatModel(BaseChatModel):
             return response
 
         return RunnableLambda(run)
+
+
+class KeyedChatModel(BaseChatModel):
+    """Replies chosen by a key found in the system prompt, so parallel calls stay deterministic.
+
+    E.g. {"CAUTIOUS": "...", "GROWTH": "..."} for the two debaters running at the same time.
+    """
+
+    responses: dict[str, str]
+    calls: list[list[BaseMessage]] = Field(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        return "keyed-fake"
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: Any = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        self.calls.append(list(messages))
+        system = str(messages[0].content) if messages else ""
+        for key, reply in self.responses.items():
+            if key in system:
+                return ChatResult(generations=[ChatGeneration(message=AIMessage(reply))])
+        raise ScriptExhaustedError(f"no keyed response matches call #{len(self.calls)}")

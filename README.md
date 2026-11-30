@@ -72,9 +72,11 @@ backend.calculator.mcp_server --sample`. Example call: `make_plan` with
 `--sample` serves the synthetic SAMPLE funds (not real data).
 
 ## Terminal chat / Chat dans le terminal
-The agent graph (part 1) asks the missing questions one at a time (French or English), then calls
-the calculator MCP server and prints both plans with their past bad / average / good outcomes.
-The debate and the moderator's explanation come next.
+The agent graph asks the missing questions one at a time (French or English), calls the calculator
+MCP server, lets a *cautious* and a *growth* agent argue in parallel using only the tool outputs,
+and prints the moderator's explanation once it passes the safety check (every number must come
+from the calculator, no promise words, no verdict). After 2 refused rewrites a neutral template
+written by code is shown instead. The disclaimer always ends the answer.
 
 ```bash
 make chat                                   # SAMPLE data; calculator started as a stdio subprocess
@@ -82,9 +84,24 @@ uv run python -m backend.agents.cli         # Postgres from DATABASE_URL
 ```
 
 With `LLM_PROVIDER=fake` (default) no API key is needed: a small offline keyword reader replaces
-the LLM (it understands simple answers like "1000 TND", "2 ans", "oui", "a bit worried"). Set
-`LLM_PROVIDER`, `LLM_MODEL`, `LLM_MODEL_CHEAP` and `LLM_API_KEY` in `.env` and install the matching
-`langchain-<provider>` package to use a real model.
+the LLM (it understands simple answers like "1000 TND", "2 ans", "oui", "a bit worried"); the plans
+are printed but there is no real debate text.
+
+### With a real model / Avec un vrai modèle
+1. Install the provider package (only one is needed), e.g. `uv add langchain-anthropic`
+   (or `langchain-openai`, `langchain-mistralai`, `langchain-google-genai`, `langchain-ollama`).
+2. In `.env` (never commit it):
+   ```bash
+   LLM_PROVIDER=anthropic          # anthropic | openai | mistral | google | ollama
+   LLM_MODEL=<strong model id>     # moderator + intake
+   LLM_MODEL_CHEAP=<cheap model id> # the two debaters (falls back to LLM_MODEL)
+   LLM_API_KEY=<your key>          # not needed for ollama
+   ```
+3. `make chat`. A missing key or package is reported as a configuration error, nothing runs.
+
+Optional tracing: set `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` (and `LANGFUSE_HOST`) and
+install the SDK (`uv add "langfuse<3"` for the v2 server in docker-compose, or `uv add langfuse`
+for a v3 server). Every graph node and LLM call is then traced; without keys tracing is off.
 
 ## Layout
 ```

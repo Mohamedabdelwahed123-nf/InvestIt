@@ -35,6 +35,7 @@ def test_full_terminal_conversation_reaches_the_calculator() -> None:
     assert "How long can this money stay invested" in text
     assert "Cautious plan (1000.000 TND, 12 months)" in text
     assert "bad 1057.332 TND" in text
+    assert "(offline mode: no LLM provider is configured)" in text  # the moderator's answer
     assert text.rstrip().endswith("Invesit never handles your money.")
 
 
