@@ -151,8 +151,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--sample", action="store_true", help="serve the SAMPLE CSVs, no DB")
     parser.add_argument("--db-url", default=None, help="defaults to DATABASE_URL")
     parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")
+    parser.add_argument(
+        "--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="INFO"
+    )
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, stream=sys.stderr)  # stdout is the MCP channel
+    logging.basicConfig(
+        level=args.log_level, stream=sys.stderr, force=True
+    )  # stdout is the MCP channel
     transport: Literal["stdio", "streamable-http"] = args.transport
     build_server(_repository(args.sample, args.db_url)).run(transport=transport)
     return 0
