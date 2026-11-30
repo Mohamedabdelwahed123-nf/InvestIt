@@ -1,4 +1,4 @@
-.PHONY: install lint format test up down migrate load-sample
+.PHONY: install lint format test up down migrate load-sample mcp
 
 install:
 	uv sync
@@ -25,3 +25,6 @@ migrate:
 
 load-sample:
 	uv run python -m backend.data.load_csv
+
+mcp:
+	uv run python -m backend.calculator.mcp_server --sample
