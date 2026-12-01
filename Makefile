@@ -1,4 +1,4 @@
-.PHONY: install lint format test up down migrate load-sample mcp chat
+.PHONY: install lint format test up down migrate load-sample mcp chat api api-demo
 
 install:
 	uv sync
@@ -31,3 +31,9 @@ mcp:
 
 chat:
 	uv run python -m backend.agents.cli --sample
+
+api:
+	uv run uvicorn backend.api.main:app --reload
+
+api-demo:
+	CHECKPOINTER=memory API_DATA=sample uv run uvicorn backend.api.main:app --reload
