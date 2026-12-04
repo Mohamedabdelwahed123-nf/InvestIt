@@ -171,6 +171,14 @@ class CalculatorService:
         except (PlanError, MoneyError) as exc:
             raise CalculatorError(str(exc)) from exc
 
+    def list_funds(self, category: Category | None = None) -> list[FundOut]:
+        """Every fund (optionally of one category), sorted by code."""
+        funds = self._repo.get_category_funds(category) if category else self._repo.list_funds()
+        return [_fund_out(f) for f in sorted(funds, key=lambda f: f.code)]
+
+    def fund_exists(self, fund_id: int) -> bool:
+        return self._repo.get_fund(fund_id) is not None
+
     def make_plan(self, req: MakePlanRequest) -> MakePlanResult:
         return MakePlanResult(plans=[_plan_out(p) for p in self._plans(req)])
 

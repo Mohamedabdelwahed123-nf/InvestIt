@@ -1,0 +1,86 @@
+"""What the API needs at runtime, built once at startup (FastAPI lifespan).
+
+Production: real LLMs from config, the calculator MCP server as a stdio subprocess, the fund
+repository (database or SAMPLE) and the LangGraph Postgres checkpointer keyed by session_id.
+Tests build `ApiResources` themselves (fake LLMs, in-memory MCP session, in-memory saver).
+"""
+
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
+from dataclasses import dataclass
+from typing import Literal
+
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph.state import CompiledStateGraph
+from sqlalchemy import make_url
+
+from backend.agents.graph import build_graph
+from backend.agents.llm import make_llm
+from backend.agents.tools import stdio_tools_provider
+from backend.calculator.service import CalculatorService, load_sample_repository
+from backend.config import Settings
+from backend.db.repository import FundRepository
+
+
+@dataclass(frozen=True)
+class ApiResources:
+    graph: CompiledStateGraph
+    calculator: CalculatorService
+    checkpointer: Literal["postgres", "memory"]
+    data: Literal["db", "sample"]
+
+
+def libpq_url(sqlalchemy_url: str) -> str:
+    """`postgresql+psycopg://...` (SQLAlchemy) -> `postgresql://...` (psycopg / libpq)."""
+    url = make_url(sqlalchemy_url).set(drivername="postgresql")
+    return url.render_as_string(hide_password=False)
+
+
+@asynccontextmanager
+async def postgres_checkpointer(database_url: str) -> AsyncIterator[BaseCheckpointSaver]:
+    """AsyncPostgresSaver on a small connection pool; creates its tables if needed."""
+    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+    from psycopg.rows import dict_row
+    from psycopg_pool import AsyncConnectionPool
+
+    kwargs = {"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row}
+    async with AsyncConnectionPool(
+        libpq_url(database_url), min_size=1, max_size=10, kwargs=kwargs, open=False
+    ) as pool:
+        saver = AsyncPostgresSaver(pool)  # type: ignore[arg-type]
+        await saver.setup()
+        yield saver
+
+
+def fund_repository(settings: Settings) -> FundRepository:
+    if settings.api_data == "sample":
+        return load_sample_repository()
+    from backend.db.repository import SqlFundRepository
+    from backend.db.session import make_engine, make_session_factory
+
+    return SqlFundRepository(make_session_factory(make_engine(settings.database_url)))
+
+
+@asynccontextmanager
+async def production_resources(settings: Settings) -> AsyncIterator[ApiResources]:
+    async with AsyncExitStack() as stack:
+        if settings.checkpointer == "postgres":
+            saver = await stack.enter_async_context(postgres_checkpointer(settings.database_url))
+        else:
+            saver = InMemorySaver()
+        sample = settings.api_data == "sample"
+        graph = build_graph(
+            strong_llm=make_llm("strong", settings),
+            cheap_llm=make_llm("cheap", settings),
+            tools=stdio_tools_provider(
+                sample=sample, db_url=None if sample else settings.database_url
+            ),
+            checkpointer=saver,
+        )
+        yield ApiResources(
+            graph=graph,
+            calculator=CalculatorService(fund_repository(settings)),
+            checkpointer=settings.checkpointer,
+            data=settings.api_data,
+        )
