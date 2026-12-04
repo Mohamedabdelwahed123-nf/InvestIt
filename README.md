@@ -103,6 +103,31 @@ Optional tracing: set `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` (and `LANGFU
 install the SDK (`uv add "langfuse<3"` for the v2 server in docker-compose, or `uv add langfuse`
 for a v3 server). Every graph node and LLM call is then traced; without keys tracing is off.
 
+## HTTP API / API HTTP
+FastAPI on top of the same graph. `POST /chat` streams Server-Sent Events; the conversation is
+remembered per `session_id` by the LangGraph Postgres checkpointer (tables created at startup).
+
+```bash
+make api-demo   # no Docker, no key: in-memory memory, SAMPLE data, offline reader
+make api        # Postgres memory + DATABASE_URL data (run `make up migrate load-sample` first)
+```
+
+Open <http://localhost:8000/docs> (Swagger) and use *Try it out* on `POST /chat` with the same
+`session_id` each time: `I have 1000 TND`, then `12 months`, `yes`, `a bit worried`.
+With curl: `curl -N -X POST localhost:8000/chat -H 'Content-Type: application/json'
+-d '{"session_id":"demo-session-1","message":"I have 1000 TND"}'`.
+
+| Route | What |
+|---|---|
+| `POST /chat` `{session_id, message}` | SSE: `progress` (one per graph node), then `question` *or* `answer` *or* `error` |
+| `GET /funds?category=` | funds known to the calculator |
+| `GET /funds/{id}/stats` | returns, volatility, max drawdown, worst 12 months (Decimal as strings) |
+| `GET /health` | status, checkpointer and data mode |
+
+Every JSON body (and every SSE `data`) is `{success, data, error}`. Errors never contain stack
+traces; validation errors name the field without echoing the input. Rate limit: N requests/min
+per IP (in-process). CORS origins from `CORS_ORIGINS`. See `.env.example`.
+
 ## Layout
 ```
 backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ · api/ (FastAPI) · data/ · db/ · tests/
