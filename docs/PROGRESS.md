@@ -358,3 +358,70 @@
    moderator must give no verdict). Keep?
 6. Earlier open items still stand (cheap-model fallback, fixed questions/Arabic, national bond,
    question limit, horizon rounding, branch protection on `main`).
+
+## Day 8 — HTTP API (2026-12-01) ✅
+**Branch:** `day-8`
+
+### Done
+- `backend/api/` (FastAPI): `POST /chat` `{session_id, message}` streaming SSE — one `progress`
+  event per graph node (intake, calculate, cautious_agent, growth_agent, moderator_summary,
+  safety_check, finalize...), then exactly one `question` {field, question, language}, `answer`
+  {answer, plans, simulations, simulation_error, data_sources, disclaimer} or `error`.
+  `GET /funds?category=`, `GET /funds/{id}/stats`, `GET /health`.
+- Conversation memory: LangGraph `AsyncPostgresSaver` (psycopg pool, `setup()` at startup) keyed
+  by `session_id` (= thread_id). A pending question is resumed with the next message; a finished
+  conversation starts a new turn (history kept, per-turn fields reset). One turn at a time per
+  session (409). `CHECKPOINTER=memory` for demos. Alembic autogenerate ignores the `checkpoint*`
+  tables.
+- Envelope `{success, data, error}` on every JSON response and every SSE `data`; pydantic request
+  validation (session_id pattern, message 1–2000 chars, no extra fields); validation errors name
+  the field and never echo the input; 500s are a fixed message (details only in server logs).
+  Decimal → JSON strings (never floats), including in SSE.
+- CORS from `CORS_ORIGINS`; in-process sliding-window rate limit per client IP
+  (`RATE_LIMIT_PER_MINUTE`, default 30; `/health` and docs exempt; 429 + Retry-After).
+- OpenAPI/Swagger at `/docs` with a step-by-step demo in the description and an SSE example.
+- `make api` (Postgres) and `make api-demo` (memory + SAMPLE + offline reader, no Docker, no key).
+  `.env.example`, README and PLAN updated. `CalculatorService.list_funds` / `fund_exists` added.
+- New deps: fastapi, uvicorn[standard], langgraph-checkpoint-postgres; httpx (dev).
+
+### Test results
+- `uv run ruff check .` → all checks passed; `uv run ruff format --check .` → clean.
+- `uv run pytest` → 414 passed, 11 skipped (Postgres tests: "TEST_DATABASE_URL is not set" — no
+  Postgres service in this build environment). Coverage 97% total; `api/` 85–100% per file.
+- API tests (httpx + ASGI transport, fake LLMs, real calculator MCP server on SAMPLE): 4-turn
+  question/answer flow (calculator not called until the intake is complete; answer = checked
+  draft + disclaimer; 800.000 / 200.000 TND allocations; 1057.332 / 1066.962 / 1080.360 TND),
+  isolated sessions (en + fr), new turn after an answer, give-up, graph failure → `error` event
+  without internals, busy session 409, 6 invalid bodies → 422, funds/stats/404/405/500 envelopes,
+  rate limit, CORS allow/deny, OpenAPI content.
+- Real app wiring (`create_app` lifespan, offline reader, calculator MCP server as a stdio
+  subprocess): full 4-turn flow passes.
+- Postgres checkpointer: checked here against a throwaway local Postgres 16 (no pgvector, so only
+  the API test was run): turn 1 on one app instance, turn 2 on a new instance with a new pool →
+  the conversation continues (amount Decimal 1000 and months 12 read back). In CI it runs with
+  the other DB tests.
+- Hand check: `uvicorn` + `curl -N` → 3 questions then the answer with SAMPLE data and the
+  disclaimer.
+
+### What is left
+- Day 9: real data (CMF/BVMT) and RAG over prospectuses (pgvector).
+- Day 10: LLM judge after the rules; security review; numbers in words.
+- The calculator MCP server is started as a stdio subprocess per chat turn that reaches the
+  calculator (simple, but ~1 s overhead). A long-lived streamable-HTTP MCP server could replace it.
+- Rate limiting is per process (several workers would each count separately).
+
+### Decisions for the owner
+1. **Session ids** — chosen by the client (8–64 chars `[A-Za-z0-9_-]`), no auth: anyone who knows
+   an id can continue that conversation. OK for the demo; add auth / server-issued ids before
+   public use?
+2. **Checkpointer tables** — created by LangGraph's `setup()` in the same database (not Alembic).
+   Fine, or a separate schema/database?
+3. **Conversation retention** — checkpoints are never deleted. Choose a retention (e.g. 30 days)
+   for privacy.
+4. **Rate limit** — 30 requests/min/IP default, in-process. Behind a proxy the client IP is the
+   proxy's: configure `--forwarded-allow-ips` / a proxy limit when deploying.
+5. **CORS** — default `http://localhost:3000` (Next.js dev). Note the self-hosted Langfuse also
+   defaults to port 3000; one of them should move.
+6. Earlier open items still stand (LLM provider, Langfuse SDK v2/v3, show debaters' arguments,
+   rounding tolerance, verdict phrases, cheap-model fallback, Arabic, national bond, question
+   limit, horizon rounding, branch protection on `main`).

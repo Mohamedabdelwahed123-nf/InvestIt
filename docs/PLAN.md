@@ -195,6 +195,25 @@ docker-compose.yml
   `moderator_rewrite.md`, `answers.toml`. Test fakes: `ScriptedChatModel` (ordered) and
   `KeyedChatModel` (reply chosen by system prompt, for the parallel debaters).
 
+## HTTP API (Day 8, `api/`)
+- `main.py`: `create_app(settings, resources)`; `app` for uvicorn. Resources (graph, calculator
+  service, checkpointer) are built once in the lifespan (`resources.py`); tests inject their own.
+- `POST /chat` (`chat.py`): `thread_id = session_id`. Pending interrupt → `Command(resume=msg)`;
+  finished conversation → new turn (per-turn fields reset, history kept); else a new conversation.
+  `graph.astream(stream_mode="updates")` → SSE `progress` {node, step} per node, then `question`
+  {field, question, language} or `answer` {answer, plans, simulations, simulation_error,
+  data_sources, disclaimer} (verbatim calculator outputs) or `error`. Decimal → string in JSON.
+  One turn at a time per session (409 otherwise).
+- Checkpointer: `AsyncPostgresSaver` on a psycopg pool (`CHECKPOINTER=postgres`, DATABASE_URL);
+  its tables (`checkpoint*`) are created by `setup()` and ignored by Alembic autogenerate.
+  `CHECKPOINTER=memory` for demos.
+- `GET /funds`, `GET /funds/{id}/stats` call `CalculatorService` directly (sync routes, thread
+  pool); `GET /health`.
+- Envelope `{success, data, error{code, message, details}}` everywhere (`schemas.py`, `errors.py`);
+  validation errors list fields, never echo input; 500s are a fixed message (logged server side).
+- `ratelimit.py`: in-process sliding window per client IP (`RATE_LIMIT_PER_MINUTE`, `/health` and
+  docs exempt). CORS from `CORS_ORIGINS` (GET/POST, Content-Type only).
+
 ## Phases
 | Day | Phase | Done when |
 |---|---|---|

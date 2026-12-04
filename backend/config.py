@@ -41,6 +41,23 @@ class Settings(BaseSettings):
     llm_model_cheap: str = Field(default="", description="Cheap model (debaters).")
     llm_api_key: SecretStr | None = None
 
+    # --- HTTP API (Day 8) ---
+    checkpointer: Literal["postgres", "memory"] = Field(
+        default="postgres",
+        description="Conversation memory of the API: Postgres (DATABASE_URL) or in-memory "
+        "(demo only, lost on restart).",
+    )
+    api_data: Literal["db", "sample"] = Field(
+        default="db", description="Fund data served by the API: the database or the SAMPLE CSVs."
+    )
+    cors_origins: list[str] = Field(
+        default=["http://localhost:3000"],
+        description='Allowed browser origins, JSON list, e.g. ["http://localhost:3000"].',
+    )
+    rate_limit_per_minute: int = Field(
+        default=30, ge=1, description="Requests per minute per client IP (/health exempt)."
+    )
+
     langfuse_host: str = "http://localhost:3000"
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
