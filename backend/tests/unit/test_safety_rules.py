@@ -166,3 +166,53 @@ def test_disclaimer_is_appended_once() -> None:
     assert with_disclaimer("Answer.  ", "Not advice.") == "Answer.\n\nNot advice."
     assert with_disclaimer("Answer.\n\nNot advice.", "Not advice.") == "Answer.\n\nNot advice."
     assert with_disclaimer("", "Not advice.") == "Not advice."
+
+
+# --- citations (Day 9, RAG) ---------------------------------------------------------------------
+
+PASSAGES = [
+    {
+        "document": "bond.pdf",
+        "page": 2,
+        "chunk_index": 3,
+        "text": "Frais de gestion: 1,5 % par an.",
+    },
+    {"document": "bond.pdf", "page": 2, "chunk_index": 4, "text": "Rachat sous 48 heures."},
+]
+
+
+def test_a_cited_sentence_may_quote_the_numbers_of_its_passage() -> None:
+    draft = (
+        "A bond SICAV charges at most 1,5 % a year and pays back within 48 hours "
+        "[bond.pdf, p. 2]. The cautious plan ended at 1057.332 TND in the bad case."
+    )
+    assert check(draft, TOOLS, PASSAGES).ok
+
+
+def test_a_citation_after_the_full_stop_still_covers_its_sentence() -> None:
+    assert check("Fees are 1,5 % a year. [bond.pdf, p. 2] That is all.", TOOLS, PASSAGES).ok
+
+
+def test_passage_numbers_need_the_citation_in_the_same_sentence() -> None:
+    result = check("Fees are 1,5 % a year. The source is [bond.pdf, p. 2].", TOOLS, PASSAGES)
+    assert result.violations == (Violation("number", "1,5"),)
+    assert not check("Fees are 1,5 % a year.", TOOLS, PASSAGES).ok
+
+
+def test_citations_must_point_to_retrieved_passages() -> None:
+    result = check("A SICAV is a fund [other.pdf, p. 9].", TOOLS, PASSAGES)
+    assert result.violations == (Violation("citation", "[other.pdf, p. 9]"),)
+    assert "was not retrieved" in result.feedback()
+    wrong_page = check("Fees are 1,5 % [bond.pdf, p. 3].", TOOLS, PASSAGES)
+    assert {v.kind for v in wrong_page.violations} == {"citation", "number"}
+
+
+def test_page_numbers_in_citations_are_not_checked_as_numbers() -> None:
+    passages = [{"document": "Prospectus 2026.pdf", "page": 117, "text": "Definition."}]
+    assert check("A SICAV is a fund [ Prospectus 2026.pdf , p.117 ].", TOOLS, passages).ok
+
+
+def test_cited_text_is_still_checked_for_promises() -> None:
+    passages = [{"document": "a.pdf", "page": 1, "text": "Capital garanti."}]
+    result = check("Le capital est garanti [a.pdf, p. 1].", TOOLS, passages)
+    assert [v.kind for v in result.violations] == ["promise"]
