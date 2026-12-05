@@ -214,6 +214,29 @@ docker-compose.yml
 - `ratelimit.py`: in-process sliding window per client IP (`RATE_LIMIT_PER_MINUTE`, `/health` and
   docs exempt). CORS from `CORS_ORIGINS` (GET/POST, Content-Type only).
 
+## Real data and RAG (Day 9, `data/` + `rag/`)
+- `data/cmf_parser.py`: CMF bulletin PDF (pypdf, layout text) → NAV rows. Expected format and the
+  files the owner must provide: `docs/CMF_FORMAT.md` (built without a real bulletin: TODO adjust).
+  French numbers → `Decimal`; last number on a row = the day's NAV; printed names → fund codes via
+  `raw/fund_aliases.csv`; unknown names reported, never guessed; source `cmf:<file>`.
+- `data/crosscheck.py`: overlapping (fund, day) NAVs of two sources; relative gap
+  `|a-b|/a > 1%` (Decimal, 6 dp) → `data_flags` (idempotent: same fund, day and issue stored once).
+- `prospectus_chunks(document, page, chunk_index, text, embedding_model, embedding vector)`
+  (migration 0002). The vector has no fixed dimension until the embedding provider is chosen, so
+  search is an exact cosine scan (`<=>`) filtered by `embedding_model`; add `vector(dim)` + HNSW
+  then.
+- `rag/chunking.py`: chunks of ≤ 800 chars, 150 overlap, cut on sentence ends or words, never
+  across pages (exact page citations). `rag/embeddings.py`: `make_embeddings()` from
+  `EMBEDDING_PROVIDER` / `EMBEDDING_MODEL` (fake = offline hashing). `rag/ingest.py`: PDF →
+  chunks → embeddings → replace the document (re-runs are safe). `rag/retrieve.py`: `Retriever`
+  and the `retrieve` tool: text = passages prefixed by `[document, p. N]`, artifact = passages.
+- Moderator: with `RAG_STORE=db` it gets `retrieve` (bind_tools, ≤ 2 rounds, models without tool
+  calling just draft). Retrieved passages are kept in `sources` and returned in the `/chat`
+  answer (`sources: [{document, page}]`).
+- Safety: a citation must match a retrieved (document, page); a sentence carrying a citation may
+  quote the numbers of the cited passage; citation page numbers are not checked as numbers;
+  promise words are still refused inside cited text.
+
 ## Phases
 | Day | Phase | Done when |
 |---|---|---|
