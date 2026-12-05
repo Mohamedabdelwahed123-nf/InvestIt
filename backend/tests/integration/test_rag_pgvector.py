@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import date
+from pathlib import Path
 
 import pytest
 from sqlalchemy import Engine, text
@@ -9,11 +10,13 @@ from sqlalchemy import Engine, text
 from backend.db.domain import Category, DataFlagRecord, FundRecord
 from backend.db.repository import SqlFundRepository, UnknownFundError
 from backend.db.session import make_session_factory
+from backend.rag import ingest
 from backend.rag.chunking import Chunk
 from backend.rag.embeddings import FAKE_MODEL, HashingEmbeddings
 from backend.rag.ingest import ingest_pages
 from backend.rag.retrieve import Retriever
 from backend.rag.store import InMemoryChunkStore, PgVectorChunkStore
+from backend.tests.fixtures.pdf import make_pdf
 
 pytestmark = pytest.mark.db
 
@@ -75,3 +78,16 @@ def test_sql_data_flags_are_idempotent(sql_repo: SqlFundRepository) -> None:
     assert sql_repo.list_data_flags("B") == []
     with pytest.raises(UnknownFundError):
         sql_repo.add_data_flags([DataFlagRecord("B", date(2026, 12, 1), "x")])
+
+
+def test_ingest_cli_into_pgvector(
+    pg_url: str, pg_store: PgVectorChunkStore, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pdf = make_pdf(tmp_path / "prospectus_bond.pdf", [["Sommaire"], [BOND]])
+    assert ingest.main([str(pdf), "--db-url", pg_url]) == 0
+    assert ingest.main([str(pdf), "--db-url", pg_url]) == 0  # re-run replaces, no duplicates
+    assert "prospectus_bond.pdf: 2 page(s), 2 chunk(s)" in capsys.readouterr().out
+    r = Retriever(pg_store, HashingEmbeddings(), FAKE_MODEL, k=5)
+    found = r.retrieve("frais de gestion")
+    assert len(found) == 2
+    assert found[0].citation == "[prospectus_bond.pdf, p. 2]"
