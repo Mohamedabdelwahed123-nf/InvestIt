@@ -1,4 +1,4 @@
-.PHONY: install lint format test up down migrate load-sample mcp chat api api-demo
+.PHONY: install lint format test up down migrate load-sample mcp chat api api-demo parse-cmf crosscheck ingest
 
 install:
 	uv sync
@@ -37,3 +37,12 @@ api:
 
 api-demo:
 	CHECKPOINTER=memory API_DATA=sample uv run uvicorn backend.api.main:app --reload
+
+parse-cmf:
+	uv run python -m backend.data.cmf_parser $(ARGS)
+
+crosscheck:
+	uv run python -m backend.data.crosscheck $(ARGS)
+
+ingest:
+	uv run python -m backend.rag.ingest $(ARGS)

@@ -1,7 +1,8 @@
 """Scripted fake chat model for tests and evals (no API key, fully deterministic).
 
 Each call (plain or structured) consumes the next scripted response, in order. A response can be
-a string (plain call), a pydantic object or dict (structured call), or an exception to raise.
+a string (plain call), an AIMessage (e.g. with tool_calls), a pydantic object or dict (structured
+call), or an exception to raise. `bind_tools` records the tools and returns the same model.
 Every prompt is recorded in `calls` so tests can check what the model was shown.
 """
 
@@ -22,6 +23,7 @@ class ScriptExhaustedError(AssertionError):
 class ScriptedChatModel(BaseChatModel):
     responses: list[Any]
     calls: list[list[BaseMessage]] = Field(default_factory=list)
+    bound_tools: list[Any] = Field(default_factory=list)
     _index: int = PrivateAttr(default=0)
 
     @property
@@ -49,8 +51,13 @@ class ScriptedChatModel(BaseChatModel):
         run_manager: Any = None,
         **kwargs: Any,
     ) -> ChatResult:
-        text = self._next(messages)
-        return ChatResult(generations=[ChatGeneration(message=AIMessage(str(text)))])
+        reply = self._next(messages)
+        message = reply if isinstance(reply, AIMessage) else AIMessage(str(reply))
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> "ScriptedChatModel":
+        self.bound_tools.extend(tools)
+        return self
 
     def with_structured_output(
         self, schema: dict | type, *, include_raw: bool = False, **kwargs: Any

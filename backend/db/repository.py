@@ -12,8 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.db.domain import Category, Fund, FundRecord, NavPoint, NavRecord
-from backend.db.models import FundRow, NavPriceRow
+from backend.db.domain import Category, DataFlagRecord, Fund, FundRecord, NavPoint, NavRecord
+from backend.db.models import DataFlagRow, FundRow, NavPriceRow
 
 
 class UnknownFundError(LookupError):
@@ -40,6 +40,14 @@ class FundWriter(Protocol):
     def upsert_funds(self, funds: Iterable[FundRecord]) -> int: ...
 
     def upsert_nav_prices(self, navs: Iterable[NavRecord]) -> int: ...
+
+
+class FlagStore(Protocol):
+    """data_flags: problems found in the data (e.g. two sources disagree). Idempotent adds."""
+
+    def add_data_flags(self, flags: Iterable[DataFlagRecord]) -> int: ...
+
+    def list_data_flags(self, fund_code: str | None = None) -> list[DataFlagRecord]: ...
 
 
 def _in_range(d: date, start: date | None, end: date | None) -> bool:
@@ -130,6 +138,32 @@ class SqlFundRepository:
                 s.execute(stmt)
         return len(navs)
 
+    def add_data_flags(self, flags: Iterable[DataFlagRecord]) -> int:
+        """Insert flags not already stored (same fund, date and issue). Returns rows added."""
+        flags = list(dict.fromkeys(flags))
+        if not flags:
+            return 0
+        with self._session_factory.begin() as s:
+            ids = {code: i for code, i in s.execute(select(FundRow.code, FundRow.id))}
+            staged = {(_require_id(f.fund_code, ids), f.date, f.issue) for f in flags}
+            stmt = select(DataFlagRow.fund_id, DataFlagRow.date, DataFlagRow.issue).where(
+                DataFlagRow.fund_id.in_({fund_id for fund_id, _, _ in staged})
+            )
+            existing = {(i, d, t) for i, d, t in s.execute(stmt)}
+            new = sorted(staged - existing)
+            s.add_all(DataFlagRow(fund_id=i, date=d, issue=t) for i, d, t in new)
+        return len(new)
+
+    def list_data_flags(self, fund_code: str | None = None) -> list[DataFlagRecord]:
+        stmt = select(FundRow.code, DataFlagRow.date, DataFlagRow.issue).join(
+            FundRow, FundRow.id == DataFlagRow.fund_id
+        )
+        if fund_code is not None:
+            stmt = stmt.where(FundRow.code == fund_code)
+        with self._session_factory() as s:
+            rows = s.execute(stmt.order_by(FundRow.code, DataFlagRow.date, DataFlagRow.id))
+            return [DataFlagRecord(code, d, issue) for code, d, issue in rows]
+
 
 def _require_id(code: str, ids: dict[str, int]) -> int:
     if code not in ids:
@@ -153,6 +187,7 @@ class InMemoryFundRepository:
     def __init__(self) -> None:
         self._funds: dict[str, Fund] = {}
         self._navs: dict[int, dict[date, NavPoint]] = {}
+        self._flags: list[DataFlagRecord] = []
 
     def list_funds(self) -> list[Fund]:
         return sorted(self._funds.values(), key=lambda f: f.code)
@@ -187,3 +222,15 @@ class InMemoryFundRepository:
         for fund_id, n in staged:
             self._navs.setdefault(fund_id, {})[n.date] = NavPoint(n.date, n.nav, n.source)
         return len(navs)
+
+    def add_data_flags(self, flags: Iterable[DataFlagRecord]) -> int:
+        flags = list(dict.fromkeys(flags))
+        for f in flags:
+            _require_id(f.fund_code, {code: fund.id for code, fund in self._funds.items()})
+        new = [f for f in flags if f not in self._flags]
+        self._flags.extend(new)
+        return len(new)
+
+    def list_data_flags(self, fund_code: str | None = None) -> list[DataFlagRecord]:
+        flags = [f for f in self._flags if fund_code is None or f.fund_code == fund_code]
+        return sorted(flags, key=lambda f: (f.fund_code, f.date))
