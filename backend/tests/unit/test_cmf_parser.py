@@ -54,7 +54,7 @@ def aliases(tmp_path: Path) -> Path:
         ("104,123", Decimal("104.123")),
         ("1 234,567", Decimal("1234.567")),
         ("1.234,567", Decimal("1234.567")),
-        ("1 234 567,5", Decimal("1234567.5")),
+        ("1\u00a0234\u202f567,5", Decimal("1234567.5")),
         ("12,5", Decimal("12.5")),
     ],
 )
@@ -94,7 +94,7 @@ def test_row_without_any_date_is_an_error() -> None:
 
 
 def test_names_are_matched_without_case_accents_or_extra_spaces(aliases: Path) -> None:
-    assert normalize_name("  Sicav  Épargne Obligataire ") == "SICAV EPARGNE OBLIGATAIRE"
+    assert normalize_name("  Sicav  Épargne\u00a0Obligataire ") == "SICAV EPARGNE OBLIGATAIRE"
     table = load_aliases(aliases)
     rows = parse_pages(["\n".join(PAGE_1), "\n".join(PAGE_2)])
     report = resolve(rows, table, "cmf:test")

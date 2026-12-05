@@ -23,9 +23,10 @@ def make_pdf(path: Path, pages: Sequence[Sequence[str]]) -> Path:
     """Write a PDF whose page i holds `pages[i]` (one string per text line)."""
     n = len(pages)
     page_ids = [4 + 2 * i for i in range(n)]
+    kids = " ".join(f"{p} 0 R" for p in page_ids)
     objects: dict[int, bytes] = {
         1: b"<< /Type /Catalog /Pages 2 0 R >>",
-        2: f"<< /Type /Pages /Kids [{' '.join(f'{p} 0 R' for p in page_ids)}] /Count {n} >>".encode(),
+        2: f"<< /Type /Pages /Kids [{kids}] /Count {n} >>".encode(),
         3: b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     }
     for page_id, lines in zip(page_ids, pages, strict=True):
