@@ -34,8 +34,22 @@ def test_answer_payload_without_plans() -> None:
         "simulations": None,
         "simulation_error": None,
         "data_sources": [],
+        "sources": [],
         "disclaimer": "",
     }
+
+
+def test_answer_payload_lists_each_cited_page_once() -> None:
+    sources = [
+        {"document": "a.pdf", "page": 2, "chunk_index": 3, "text": "x", "score": 0.5},
+        {"document": "a.pdf", "page": 2, "chunk_index": 4, "text": "y", "score": 0.4},
+        {"document": "b.pdf", "page": 1, "chunk_index": 0, "text": "z", "score": 0.3},
+    ]
+    payload = answer_payload({"final_answer": "Hi", "sources": sources})
+    assert payload["sources"] == [
+        {"document": "a.pdf", "page": 2},
+        {"document": "b.pdf", "page": 1},
+    ]
 
 
 class Clock:
