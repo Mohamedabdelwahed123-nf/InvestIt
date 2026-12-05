@@ -10,6 +10,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LLMProvider = Literal["fake", "anthropic", "openai", "mistral", "google", "ollama"]
+EmbeddingProvider = Literal["fake", "openai", "mistral", "google", "ollama"]
 
 
 class Settings(BaseSettings):
@@ -57,6 +58,20 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(
         default=30, ge=1, description="Requests per minute per client IP (/health exempt)."
     )
+
+    # --- RAG over fund prospectuses (Day 9) ---
+    rag_store: Literal["none", "db"] = Field(
+        default="none",
+        description="Prospectus passages for the moderator: none (off) or db (pgvector).",
+    )
+    embedding_provider: EmbeddingProvider = Field(
+        default="fake", description="Embedding provider; fake = offline hashing (tests, demo)."
+    )
+    embedding_model: str = Field(default="", description="Embedding model name.")
+    embedding_api_key: SecretStr | None = Field(
+        default=None, description="Embedding API key; falls back to LLM_API_KEY when unset."
+    )
+    rag_top_k: int = Field(default=4, ge=1, le=20, description="Passages per retrieve call.")
 
     langfuse_host: str = "http://localhost:3000"
     langfuse_public_key: str | None = None

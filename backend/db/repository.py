@@ -149,7 +149,7 @@ class SqlFundRepository:
             stmt = select(DataFlagRow.fund_id, DataFlagRow.date, DataFlagRow.issue).where(
                 DataFlagRow.fund_id.in_({fund_id for fund_id, _, _ in staged})
             )
-            existing = set(s.execute(stmt).tuples().all())
+            existing = {(i, d, t) for i, d, t in s.execute(stmt)}
             new = sorted(staged - existing)
             s.add_all(DataFlagRow(fund_id=i, date=d, issue=t) for i, d, t in new)
         return len(new)
