@@ -59,3 +59,7 @@ class InvesitState(TypedDict, total=False):
     safety_feedback: str | None  # why the last draft was refused (None = it passed)
     rewrites: int  # drafts rewritten after a safety refusal (max MAX_REWRITES)
     final_answer: str | None
+
+    # RAG (Day 9): prospectus passages the moderator retrieved for this answer
+    # (dicts: document, page, chunk_index, text, score), cited as "[document, p. N]".
+    sources: list[dict[str, Any]]

@@ -1,7 +1,8 @@
 """What the API needs at runtime, built once at startup (FastAPI lifespan).
 
 Production: real LLMs from config, the calculator MCP server as a stdio subprocess, the fund
-repository (database or SAMPLE) and the LangGraph Postgres checkpointer keyed by session_id.
+repository (database or SAMPLE), the LangGraph Postgres checkpointer keyed by session_id and,
+with RAG_STORE=db, the prospectus `retrieve` tool for the moderator.
 Tests build `ApiResources` themselves (fake LLMs, in-memory MCP session, in-memory saver).
 """
 
@@ -21,6 +22,7 @@ from backend.agents.tools import stdio_tools_provider
 from backend.calculator.service import CalculatorService, load_sample_repository
 from backend.config import Settings
 from backend.db.repository import FundRepository
+from backend.rag.retrieve import retrieve_tool_from_settings
 
 
 @dataclass(frozen=True)
@@ -77,6 +79,7 @@ async def production_resources(settings: Settings) -> AsyncIterator[ApiResources
                 sample=sample, db_url=None if sample else settings.database_url
             ),
             checkpointer=saver,
+            retrieve=retrieve_tool_from_settings(settings),
         )
         yield ApiResources(
             graph=graph,

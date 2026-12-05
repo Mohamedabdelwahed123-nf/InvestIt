@@ -12,6 +12,7 @@ from typing import Literal
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models import BaseChatModel
+from langchain_core.tools import BaseTool
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
@@ -46,8 +47,11 @@ def build_graph(
     cheap_llm: BaseChatModel | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
     callbacks: list[BaseCallbackHandler] | None = None,
+    retrieve: BaseTool | None = None,
 ) -> CompiledStateGraph:
     """Compile the graph. `cheap_llm` defaults to `strong_llm`; `callbacks` to Langfuse (or none).
+
+    `retrieve` (optional) is the prospectus search tool the moderator may call (RAG).
 
     A checkpointer is required by `interrupt()`; in-memory by default.
     """
@@ -59,7 +63,9 @@ def build_graph(
     builder.add_node("calculate", partial(calculate, tools=tools))
     builder.add_node("cautious_agent", partial(debater, profile="cautious", llm=cheap_llm))
     builder.add_node("growth_agent", partial(debater, profile="growth", llm=cheap_llm))
-    builder.add_node("moderator_summary", partial(moderator_summary, llm=strong_llm))
+    builder.add_node(
+        "moderator_summary", partial(moderator_summary, llm=strong_llm, retrieve=retrieve)
+    )
     builder.add_node("safety_check", safety_check)
     builder.add_node("finalize", finalize)
     builder.add_node("safe_answer", safe_answer)
