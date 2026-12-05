@@ -243,3 +243,36 @@ def test_ingest_cli_without_pdfs(
     monkeypatch.setattr(ingest, "PROSPECTUS_DIR", tmp_path)
     assert ingest.main([]) == 1
     assert "No prospectus PDF" in capsys.readouterr().err
+
+
+def test_ingest_cli_ingests_and_reports_bad_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import backend.rag.store as store_module
+
+    memory = InMemoryChunkStore()
+    monkeypatch.setattr(store_module, "PgVectorChunkStore", lambda factory: memory)
+    good = make_pdf(tmp_path / "bond.pdf", [[BOND_PAGE]])
+    bad = tmp_path / "bad.pdf"
+    bad.write_bytes(b"not a pdf")
+    url = "postgresql+psycopg://u@localhost/db"  # never connected: the store is replaced
+    assert ingest.main([str(good), "--db-url", url]) == 0
+    assert "bond.pdf: 1 page(s), 1 chunk(s)" in capsys.readouterr().out
+    assert ingest.main([str(good), str(bad), "--db-url", url]) == 1
+    assert "unreadable PDF" in capsys.readouterr().err
+    assert memory.documents(FAKE_MODEL) == ["bond.pdf"]
+
+
+def test_ingest_cli_reports_embedding_config_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "openai")
+    monkeypatch.setenv("EMBEDDING_MODEL", "")
+    from backend.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        assert ingest.main([str(make_pdf(tmp_path / "a.pdf", [["x y"]]))]) == 1
+    finally:
+        get_settings.cache_clear()
+    assert "EMBEDDING_MODEL" in capsys.readouterr().err
