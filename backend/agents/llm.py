@@ -8,13 +8,16 @@ dependencies until the owner picks one.
 """
 
 import importlib
+import logging
 from typing import Literal
 
 from langchain_core.language_models import BaseChatModel
 
 from backend.config import Settings, get_settings
 
-Role = Literal["strong", "cheap"]
+logger = logging.getLogger(__name__)
+
+Role = Literal["strong", "cheap", "judge"]
 
 # provider -> (module, class, pip package)
 PROVIDERS: dict[str, tuple[str, str, str]] = {
@@ -32,9 +35,11 @@ class LLMConfigError(RuntimeError):
 
 
 def model_name(role: Role, settings: Settings) -> str:
-    """Model for `role`; the cheap role falls back to the strong model when unset."""
+    """Model for `role`; the cheap and judge roles fall back to the strong model when unset."""
     if role == "cheap" and settings.llm_model_cheap:
         return settings.llm_model_cheap
+    if role == "judge" and settings.llm_model_judge:
+        return settings.llm_model_judge
     return settings.llm_model
 
 
@@ -50,7 +55,7 @@ def _provider_class(provider: str) -> type[BaseChatModel]:
 
 
 def make_llm(role: Role = "strong", settings: Settings | None = None) -> BaseChatModel:
-    """Chat model for `role` ("strong" = moderator, "cheap" = debaters)."""
+    """Chat model for `role` ("strong" = moderator, "cheap" = debaters, "judge" = safety)."""
     settings = settings or get_settings()
     provider = settings.llm_provider
     if provider == "fake":
@@ -66,3 +71,14 @@ def make_llm(role: Role = "strong", settings: Settings | None = None) -> BaseCha
     elif provider not in KEYLESS_PROVIDERS:
         raise LLMConfigError(f"LLM_API_KEY must be set when LLM_PROVIDER={provider}")
     return _provider_class(provider)(**kwargs)
+
+
+def make_judge_llm(settings: Settings | None = None) -> BaseChatModel | None:
+    """The safety judge model, or None when SAFETY_JUDGE is off or no real provider is set."""
+    settings = settings or get_settings()
+    if not settings.safety_judge:
+        return None
+    if settings.llm_provider == "fake":
+        logger.warning("SAFETY_JUDGE=true is ignored with LLM_PROVIDER=fake (no model to judge)")
+        return None
+    return make_llm("judge", settings)

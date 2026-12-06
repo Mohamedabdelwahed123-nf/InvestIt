@@ -8,8 +8,13 @@ is used instead. The disclaimer is always appended.
 RAG (Day 9): when a `retrieve` tool is given, the moderator may call it (at most
 MAX_RETRIEVE_ROUNDS rounds) for definitions from the prospectuses and must cite them; the passages
 are kept in `sources` so the safety check accepts the cited text and only retrieved citations.
+
+LLM judge (Day 10): when a `judge_llm` is given, a draft that passed the rules is also read by the
+judge (advice, verdicts, promises, unsupported claims); its problems trigger a rewrite like rule
+violations. If the judge call fails, the answer fails closed: the safe template is shown.
 """
 
+import logging
 from typing import Any, Literal
 
 from langchain_core.language_models import BaseChatModel
@@ -21,7 +26,10 @@ from backend.agents.nodes.debate import message_text
 from backend.agents.prompts import answers, load_prompt
 from backend.agents.state import PROFILES, InvesitState, Language
 from backend.calculator.schemas import DISCLAIMER
+from backend.safety.llm_judge import JudgeError, judge
 from backend.safety.rules import check, with_disclaimer
+
+logger = logging.getLogger(__name__)
 
 MAX_REWRITES = 2
 MAX_RETRIEVE_ROUNDS = 2
@@ -114,12 +122,23 @@ async def moderator_summary(
     return {**update, "draft": draft, "sources": sources}
 
 
-def safety_check(state: InvesitState) -> dict[str, Any]:
+async def safety_check(
+    state: InvesitState, *, judge_llm: BaseChatModel | None = None
+) -> dict[str, Any]:
+    """Rules first; the LLM judge (if configured) only reads drafts the rules accepted."""
     draft = (state.get("draft") or "").strip()
     if not draft:
         return {"safety_feedback": "- The answer is empty."}
-    result = check(draft, tool_facts(state), state.get("sources") or [])
-    return {"safety_feedback": None if result.ok else result.feedback()}
+    facts, sources = tool_facts(state), state.get("sources") or []
+    result = check(draft, facts, sources)
+    if not result.ok or judge_llm is None:
+        return {"safety_feedback": None if result.ok else result.feedback()}
+    try:
+        verdict = await judge(draft, facts, judge_llm, sources)
+    except JudgeError as exc:
+        logger.warning("safety judge unavailable, using the safe template: %s", exc)
+        return {"safety_feedback": "- The safety judge failed.", "judge_failed": True}
+    return {"safety_feedback": None if verdict.ok else verdict.feedback()}
 
 
 def route_after_safety(
@@ -127,6 +146,8 @@ def route_after_safety(
 ) -> Literal["finalize", "moderator_summary", "safe_answer"]:
     if not state.get("safety_feedback"):
         return "finalize"
+    if state.get("judge_failed"):
+        return "safe_answer"
     if state.get("rewrites", 0) < MAX_REWRITES:
         return "moderator_summary"
     return "safe_answer"

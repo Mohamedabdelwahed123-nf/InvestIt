@@ -58,6 +58,7 @@ class InvesitState(TypedDict, total=False):
     draft: str | None
     safety_feedback: str | None  # why the last draft was refused (None = it passed)
     rewrites: int  # drafts rewritten after a safety refusal (max MAX_REWRITES)
+    judge_failed: bool  # the LLM judge could not answer: fail closed (safe template)
     final_answer: str | None
 
     # RAG (Day 9): prospectus passages the moderator retrieved for this answer
