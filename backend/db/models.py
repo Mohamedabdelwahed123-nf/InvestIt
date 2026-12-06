@@ -1,4 +1,4 @@
-"""SQLAlchemy 2.0 models: funds, nav_prices, data_flags (exactly as in docs/PLAN.md)."""
+"""SQLAlchemy 2.0 models: funds, nav_prices, data_flags, prospectus_chunks (docs/PLAN.md)."""
 
 from datetime import date, datetime
 from decimal import Decimal
@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Integer,
     Numeric,
     String,
     Text,
@@ -20,6 +21,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from backend.db.domain import Category
+from backend.db.vector import Vector
 
 CATEGORY_VALUES = tuple(c.value for c in Category)
 _CATEGORY_SQL = ", ".join(f"'{v}'" for v in CATEGORY_VALUES)
@@ -67,6 +69,33 @@ class DataFlagRow(Base):
     )
     date: Mapped[date] = mapped_column(Date, nullable=False)
     issue: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ProspectusChunkRow(Base):
+    """One chunk of a prospectus PDF with its embedding (RAG, Day 9).
+
+    `embedding` has no fixed dimension until the embedding provider is chosen, so retrieval is
+    an exact scan filtered by `embedding_model` (fine for a few hundred pages).
+    """
+
+    __tablename__ = "prospectus_chunks"
+    __table_args__ = (
+        UniqueConstraint(
+            "embedding_model", "document", "chunk_index", name="uq_prospectus_chunks_model_doc_idx"
+        ),
+        CheckConstraint("page >= 1", name="ck_prospectus_chunks_page_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    document: Mapped[str] = mapped_column(String(200), nullable=False)
+    page: Mapped[int] = mapped_column(Integer, nullable=False)
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding_model: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    embedding: Mapped[tuple[float, ...]] = mapped_column(Vector(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

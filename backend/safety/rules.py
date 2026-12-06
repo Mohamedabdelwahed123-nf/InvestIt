@@ -7,22 +7,28 @@
 2. No promise words (EN/FR): "guaranteed", "garanti", "sans risque", "sure profit"...
 3. No verdict: the answer explains the trade-off, it never tells the saver which plan to pick.
 4. The disclaimer is always appended (`with_disclaimer`).
+5. Citations "[document, p. N]" must point to a passage the moderator actually retrieved. A
+   sentence that carries a citation may also quote the numbers of the cited passage (e.g. fees
+   from a prospectus); the page number inside a citation is not a number to check.
 
 Known limit: numbers written in words ("twelve") are not checked; the prompts ask for digits.
 """
 
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Literal
 
-ViolationKind = Literal["number", "promise", "verdict"]
+ViolationKind = Literal["number", "promise", "verdict", "citation"]
 
 # Digits with optional thousand groups ("1 057", "1,057", "1.057") and an optional decimal part.
 _NUMBER = re.compile(r"(?<![\w.,])\d+(?:[ \u00a0\u202f]\d{3}(?!\d))*(?:[.,]\d+)*")
 _SPACES = re.compile(r"[ \u00a0\u202f]")
+_CITATION = re.compile(r"\[\s*(?P<document>[^\[\],]{1,200}?)\s*,\s*p\.\s*(?P<page>\d{1,4})\s*\]")
+_MARK = re.compile("\ue000(.)\ue001")  # placeholder of a citation, holds no digit
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?\ue001])\s+(?!\ue000)")
 _ROUNDING_MIN_DIGITS = 2  # a one-digit number ("1", "5", "0.1") must match exactly
 
 PROMISE_PATTERNS: tuple[str, ...] = (
@@ -71,7 +77,11 @@ class SafetyResult:
         """Short instructions for the rewrite, one line per problem."""
         lines = []
         for v in self.violations:
-            if v.kind == "number":
+            if v.kind == "citation":
+                lines.append(
+                    f"- The source '{v.text}' was not retrieved; cite only retrieved passages."
+                )
+            elif v.kind == "number":
                 lines.append(f"- The number '{v.text}' is not in the calculator outputs.")
             elif v.kind == "promise":
                 lines.append(f"- '{v.text}' is a promise; nothing is certain, remove it.")
@@ -191,9 +201,58 @@ def check_words(draft: str) -> list[Violation]:
     return found + [Violation("verdict", m.group(0)) for m in _VERDICT.finditer(plain)]
 
 
-def check(draft: str, tool_outputs: Any) -> SafetyResult:
-    """All rules on one draft; `tool_outputs` is the verbatim calculator JSON."""
-    violations = check_numbers(draft, allowed_numbers(tool_outputs)) + check_words(draft)
+Source = tuple[str, int]  # (document, page)
+
+
+def passage_numbers(passages: Iterable[Mapping[str, Any]]) -> dict[Source, frozenset[Decimal]]:
+    """Numbers each retrieved page holds (several chunks of one page are merged)."""
+    out: dict[Source, set[Decimal]] = {}
+    for p in passages:
+        key = (str(p["document"]).strip(), int(p["page"]))
+        out.setdefault(key, set()).update(
+            abs(v) for _, vs in numbers_in(str(p["text"])) for v in vs
+        )
+    return {key: frozenset(values) for key, values in out.items()}
+
+
+def _sentences(draft: str) -> list[tuple[str, list[Source]]]:
+    """Sentences with citations replaced by digit-free marks, and the sources each one cites."""
+    cites: list[Source] = []
+
+    def mark(m: re.Match[str]) -> str:
+        cites.append((m["document"].strip(), int(m["page"])))
+        return f"\ue000{chr(0xE100 + len(cites) - 1)}\ue001"
+
+    marked = _CITATION.sub(mark, draft)
+    return [
+        (_MARK.sub(" ", part), [cites[ord(c) - 0xE100] for c in _MARK.findall(part)])
+        for part in _SENTENCE_BREAK.split(marked)
+    ]
+
+
+def check_cited(
+    draft: str, allowed: frozenset[Decimal], sources: Mapping[Source, frozenset[Decimal]]
+) -> list[Violation]:
+    """Numbers sentence by sentence (+ numbers of the cited pages) and unknown citations."""
+    violations: list[Violation] = []
+    for sentence, cited in _sentences(draft):
+        extra: set[Decimal] = set()
+        for document, page in cited:
+            if (document, page) in sources:
+                extra |= sources[(document, page)]
+            else:
+                violations.append(Violation("citation", f"[{document}, p. {page}]"))
+        violations += check_numbers(sentence, allowed | extra)
+    return violations
+
+
+def check(
+    draft: str, tool_outputs: Any, passages: Iterable[Mapping[str, Any]] = ()
+) -> SafetyResult:
+    """All rules on one draft; `tool_outputs` is the verbatim calculator JSON, `passages` the
+    prospectus passages retrieved for this answer (dicts with document, page, text)."""
+    allowed = allowed_numbers(tool_outputs)
+    violations = check_cited(draft, allowed, passage_numbers(passages)) + check_words(draft)
     return SafetyResult(tuple(violations))
 
 
