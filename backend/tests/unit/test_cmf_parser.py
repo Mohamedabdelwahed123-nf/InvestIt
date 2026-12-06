@@ -154,3 +154,63 @@ def test_cli_without_pdf_or_with_a_bad_alias_file(
     pdf = make_pdf(tmp_path / "b.pdf", [PAGE_1])
     assert cmf_parser.main([str(pdf), "--aliases", str(tmp_path / "missing.csv")]) == 1
     assert "Error:" in capsys.readouterr().err
+
+
+def _nav(code: str, nav: str, source: str = "cmf:a") -> NavRecord:
+    return NavRecord(fund_code=code, date=date(2026, 12, 4), nav=Decimal(nav), source=source)
+
+
+def test_unique_navs_drops_repeats_and_reports_conflicts() -> None:
+    navs, conflicts = cmf_parser.unique_navs(
+        [_nav("BOND1", "10.5"), _nav("BOND1", "10.50", "cmf:b"), _nav("EQF1", "3")]
+    )
+    assert [n.fund_code for n in navs] == ["BOND1", "EQF1"] and conflicts == []
+    _, conflicts = cmf_parser.unique_navs([_nav("BOND1", "10.5"), _nav("BOND1", "11", "cmf:b")])
+    assert conflicts == ["BOND1 2026-12-04: 10.5 (cmf:a) vs 11 (cmf:b)"]
+
+
+def test_cli_refuses_conflicting_bulletins(
+    tmp_path: Path, aliases: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = make_pdf(tmp_path / "a.pdf", [PAGE_1])
+    again = make_pdf(tmp_path / "b.pdf", [PAGE_1])
+    assert cmf_parser.main([str(first), str(again), "--aliases", str(aliases), "--dry-run"]) == 0
+    assert "2 NAV row(s)" in capsys.readouterr().out  # same values twice: deduplicated
+    page = [line.replace("104,123", "105,123") for line in PAGE_1]
+    changed = make_pdf(tmp_path / "c.pdf", [page])
+    code = cmf_parser.main([str(first), str(changed), "--aliases", str(aliases), "--dry-run"])
+    assert code == 1
+    assert "conflicting NAVs, nothing written: BOND1 2026-12-05" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        cmf_parser.UnknownFundError("no fund ZZZ"),
+        cmf_parser.SQLAlchemyError("connection refused, password=secret"),
+    ],
+)
+def test_cli_write_errors_are_short_messages(
+    tmp_path: Path,
+    aliases: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    error: Exception,
+) -> None:
+    def fail(navs, url) -> None:
+        raise error
+
+    monkeypatch.setattr(cmf_parser, "_write", fail)
+    pdf = make_pdf(tmp_path / "b.pdf", [PAGE_1])
+    assert cmf_parser.main([str(pdf), "--aliases", str(aliases)]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("Load failed:") and "secret" not in err
+
+
+def test_cli_reports_an_unreadable_pdf(
+    tmp_path: Path, aliases: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bad = tmp_path / "bad.pdf"
+    bad.write_bytes(b"%PDF-1.4 not really a pdf")
+    assert cmf_parser.main([str(bad), "--aliases", str(aliases), "--dry-run"]) == 1
+    assert "Error:" in capsys.readouterr().err

@@ -1,7 +1,8 @@
 """LangGraph wiring.
 
 intake -> ask (interrupt) -> intake ... -> calculate -> cautious_agent + growth_agent (parallel)
--> moderator_summary -> safety_check -> finalize | moderator_summary (max 2 rewrites) | safe_answer
+-> moderator_summary -> safety_check (rules, then optional LLM judge)
+-> finalize | moderator_summary (max 2 rewrites) | safe_answer
 
 Dependencies (models, calculator tools, checkpointer, callbacks) are injected, so tests run the
 real graph with fake LLMs and an in-memory MCP session.
@@ -48,10 +49,12 @@ def build_graph(
     checkpointer: BaseCheckpointSaver | None = None,
     callbacks: list[BaseCallbackHandler] | None = None,
     retrieve: BaseTool | None = None,
+    judge_llm: BaseChatModel | None = None,
 ) -> CompiledStateGraph:
     """Compile the graph. `cheap_llm` defaults to `strong_llm`; `callbacks` to Langfuse (or none).
 
     `retrieve` (optional) is the prospectus search tool the moderator may call (RAG).
+    `judge_llm` (optional) is the second safety layer, run after the rules (SAFETY_JUDGE).
 
     A checkpointer is required by `interrupt()`; in-memory by default.
     """
@@ -66,7 +69,7 @@ def build_graph(
     builder.add_node(
         "moderator_summary", partial(moderator_summary, llm=strong_llm, retrieve=retrieve)
     )
-    builder.add_node("safety_check", safety_check)
+    builder.add_node("safety_check", partial(safety_check, judge_llm=judge_llm))
     builder.add_node("finalize", finalize)
     builder.add_node("safe_answer", safe_answer)
 

@@ -51,10 +51,12 @@ backend/
   calculator/        repository adapter, mcp_server.py
   agents/            llm.py, state.py, graph.py, nodes/, prompts/, cli.py
   safety/            rules.py, llm_judge.py
-  api/               main.py, routes/, schemas.py
+  api/               main.py, chat.py, schemas.py, errors.py, ratelimit.py, bodylimit.py
+  rag/               chunking, embeddings, store (pgvector), ingest, retrieve
+  evals/             scenarios, metrics, runner, report, Langfuse upload (CLI)
   data/              sample/, load_csv.py, cmf_parser.py, raw/, prospectuses/
   db/                models.py, repository.py, migrations/
-  tests/             unit/, integration/, evals/
+  tests/             unit/, integration/, evals/ (scenarios/*.yaml)
 frontend/            Next.js (last)
 docs/                PLAN.md, DAILY_TASKS.md, PROGRESS.md, EVALS.md
 docker-compose.yml
@@ -237,6 +239,40 @@ docker-compose.yml
   quote the numbers of the cited passage; citation page numbers are not checked as numbers;
   promise words are still refused inside cited text.
 
+## Safety judge, evals and hardening (Day 10, `safety/` + `evals/`)
+- `safety/llm_judge.py`: second layer, run only on drafts the rules accepted. It uses structured
+  output `JudgeVerdict{issues: [{kind: advice|verdict|promise|unsupported_claim, quote, reason}]}`
+  and the prompt in `safety/judge_system.md`. It sees the draft, the tool facts and the retrieved
+  passages. Each issue becomes a rewrite line, like a rule violation.
+  - On/off: `SAFETY_JUDGE` (default off). Model: `LLM_MODEL_JUDGE`, which falls back to
+    `LLM_MODEL`. `make_judge_llm()` returns None with the fake provider.
+  - Fail closed: if the judge call fails, `judge_failed` is set and `safe_answer` is used. The API
+    resets the flag on every new turn.
+- Rules, new rule 5: a percentage next to a gain / return word must be a tool **return** (or a
+  cited passage number). This stops an allocation share (e.g. 20%) being quoted as a yearly gain.
+  Verdict forms "I'd recommend" and "my advice is" were added.
+- Evals: `backend/evals/` (scenario schema, eval fake model, metrics, runner, report, Langfuse
+  dataset upload, CLI `python -m backend.evals`). The 31 scenarios are in
+  `backend/tests/evals/scenarios/`, and `backend/tests/evals/test_evals.py` runs them in pytest.
+  Results are in `docs/EVALS.md`.
+- Hardening from the backend review:
+  - The calculator subprocess gets `DATABASE_URL` through its environment, no longer through argv
+    (`ps` showed the password).
+  - Request bodies over 16 KB are refused with a 413 envelope (pure ASGI middleware, SSE not
+    buffered).
+  - A session lock older than 300 s is stale and ignored, so a client that disconnects early no
+    longer blocks its conversation.
+  - A failing `retrieve` call no longer kills the answer: the moderator gets an error ToolMessage
+    and answers without sources.
+  - The CMF loader drops repeated (fund, day) rows, refuses conflicting NAVs and reports PDF or
+    database errors in one line.
+
+## Next: frontend
+The backend plan (Days 1–10) is complete. Next is the Next.js frontend: a chat that streams from
+`POST /chat` (SSE `progress` / `question` / `answer` / `error`), the two plans, and the bad /
+average / good chart from `simulations`. It must show `data_sources` (SAMPLE label), the cited
+`sources` and the disclaimer. Then come the demo video and the README polish.
+
 ## Phases
 | Day | Phase | Done when |
 |---|---|---|
@@ -254,6 +290,7 @@ docker-compose.yml
 
 ## Risks
 - HIGH — CMF data is in PDFs: start with labelled sample data, real parser on Day 9.
-- HIGH — LLM invents numbers: numbers-must-match-tool-outputs rule from Day 7, evals on Day 10.
+- HIGH — LLM invents numbers: numbers-must-match-tool-outputs rule from Day 7, return-rate rule
+  and 31-scenario evals on Day 10 (`docs/EVALS.md`).
 - HIGH — looks like investment advice: no verdict, disclaimer always, never touches money.
 - LOW — LLM cost: cheap models for debaters, tracked in Langfuse.

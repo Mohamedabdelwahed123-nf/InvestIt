@@ -30,7 +30,11 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from pypdf.errors import PyPdfError
+from sqlalchemy.exc import SQLAlchemyError
+
 from backend.db.domain import NavRecord
+from backend.db.repository import UnknownFundError
 
 RAW_DIR = Path(__file__).parent / "raw"
 DEFAULT_ALIASES = RAW_DIR / "fund_aliases.csv"
@@ -176,6 +180,21 @@ def _args(argv: Sequence[str] | None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
+def unique_navs(navs: Iterable[NavRecord]) -> tuple[list[NavRecord], list[str]]:
+    """One row per (fund, day): exact repeats are dropped; different values are conflicts."""
+    kept: dict[tuple[str, date], NavRecord] = {}
+    conflicts: list[str] = []
+    for nav in navs:
+        key = (nav.fund_code, nav.date)
+        first = kept.setdefault(key, nav)
+        if first.nav != nav.nav:
+            conflicts.append(
+                f"{nav.fund_code} {nav.date}: {first.nav} ({first.source}) vs {nav.nav} "
+                f"({nav.source})"
+            )
+    return list(kept.values()), conflicts
+
+
 def _write(navs: Sequence[NavRecord], db_url: str | None) -> None:
     from backend.db.repository import SqlFundRepository
     from backend.db.session import make_engine, make_session_factory
@@ -187,6 +206,22 @@ def _write(navs: Sequence[NavRecord], db_url: str | None) -> None:
         engine.dispose()
 
 
+def _written(navs: Sequence[NavRecord], db_url: str | None) -> bool:
+    try:
+        _write(navs, db_url)
+    except UnknownFundError as e:
+        print(f"Load failed: {e}", file=sys.stderr)
+        return False
+    except SQLAlchemyError as e:
+        print(
+            f"Load failed: database error ({type(e).__name__}); check DATABASE_URL and run "
+            "`uv run alembic upgrade head`.",
+            file=sys.stderr,
+        )
+        return False
+    return True
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _args(argv)
     pdfs = args.pdfs or sorted(RAW_DIR.glob("*.pdf"))
@@ -196,14 +231,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         aliases = load_aliases(args.aliases)
         reports = [parse_bulletin(pdf, aliases) for pdf in pdfs]
-    except (OSError, CmfFormatError) as e:
+    except (OSError, CmfFormatError, PyPdfError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
-    navs = [n for r in reports for n in r.navs]
+    navs, conflicts = unique_navs(n for r in reports for n in r.navs)
     for name in sorted({n for r in reports for n in r.unknown_names}):
         print(f"unknown fund name (add it to {args.aliases.name}): {name}", file=sys.stderr)
-    if not args.dry_run:
-        _write(navs, args.db_url)
+    for conflict in conflicts:
+        print(f"conflicting NAVs, nothing written: {conflict}", file=sys.stderr)
+    if conflicts:
+        return 1
+    if not args.dry_run and not _written(navs, args.db_url):
+        return 1
     print(f"{len(navs)} NAV row(s) from {len(pdfs)} bulletin(s){' (dry run)' * args.dry_run}.")
     return 0
 

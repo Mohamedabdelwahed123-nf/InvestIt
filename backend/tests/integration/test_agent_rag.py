@@ -95,3 +95,18 @@ async def test_a_model_without_tool_calling_drafts_without_retrieval(retrieve_to
     llm = KeyedChatModel(responses={"": "Plain draft."})
     draft, passages = await draft_with_retrieval(llm, [HumanMessage("hi")], retrieve_tool)
     assert (draft, passages) == ("Plain draft.", [])
+
+
+async def test_a_failing_retrieve_does_not_kill_the_answer(tools) -> None:
+    class Broken:
+        name = "retrieve"
+
+        async def ainvoke(self, call: dict) -> ToolMessage:
+            raise ConnectionError("vector store down")
+
+    llm = ScriptedChatModel(responses=[lookup(), GOOD_DRAFT])
+    draft, passages = await draft_with_retrieval(llm, [HumanMessage("q")], Broken())  # type: ignore[arg-type]
+    assert draft == GOOD_DRAFT and passages == []
+    tool_reply = llm.calls[1][-1]
+    assert tool_reply.status == "error"
+    assert "vector store" not in tool_reply.content

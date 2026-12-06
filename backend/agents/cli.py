@@ -19,7 +19,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
 
 from backend.agents.graph import build_graph
-from backend.agents.llm import LLMConfigError, make_llm
+from backend.agents.llm import LLMConfigError, make_judge_llm, make_llm
 from backend.agents.tools import stdio_tools_provider
 from backend.config import get_settings
 from backend.rag.embeddings import EmbeddingConfigError
@@ -96,6 +96,7 @@ def main(argv: Sequence[str] | None = None, read: Reader = input, write: Writer 
             cheap_llm=make_llm("cheap"),
             tools=stdio_tools_provider(sample=args.sample, db_url=args.db_url),
             retrieve=retrieve_tool_from_settings(get_settings()),
+            judge_llm=make_judge_llm(),
         )
         asyncio.run(chat(graph, read, write))
     except (LLMConfigError, EmbeddingConfigError) as exc:

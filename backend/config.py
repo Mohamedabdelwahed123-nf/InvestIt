@@ -42,6 +42,16 @@ class Settings(BaseSettings):
     llm_model_cheap: str = Field(default="", description="Cheap model (debaters).")
     llm_api_key: SecretStr | None = None
 
+    # --- Safety (Day 10): LLM judge after the rule-based check ---
+    safety_judge: bool = Field(
+        default=False,
+        description="Second safety layer: an LLM judge reads every draft that passed the rules "
+        "(advice, verdicts, promises, unsupported claims). Needs a real LLM provider.",
+    )
+    llm_model_judge: str = Field(
+        default="", description="Judge model; falls back to LLM_MODEL when empty."
+    )
+
     # --- HTTP API (Day 8) ---
     checkpointer: Literal["postgres", "memory"] = Field(
         default="postgres",

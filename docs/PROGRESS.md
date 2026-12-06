@@ -502,3 +502,88 @@
    PDFs in the frontend?
 6. Earlier open items still stand (LLM provider, session auth, checkpoint retention, rate limit
    behind a proxy, CORS/Langfuse port, Langfuse SDK version, ...).
+
+## Day 10 — LLM judge, evals and hardening (2026-12-06)
+
+### Done
+- **LLM judge** (`backend/safety/llm_judge.py`, prompt `safety/judge_system.md`):
+  - Second safety layer, run only on drafts the rules accepted.
+  - Structured verdict: issues of kind advice, verdict, promise or unsupported_claim, each with
+    the quoted words and a reason. Each issue sends the draft back to the moderator, like a rule
+    violation.
+  - On/off with `SAFETY_JUDGE` (default **off**). Model: `LLM_MODEL_JUDGE`, which falls back to
+    `LLM_MODEL`. Ignored with `LLM_PROVIDER=fake`.
+  - **Fails closed:** if the judge errors, the safe template is shown. The flag is reset on every
+    new API turn.
+  - Wired into the graph, the API and the CLI.
+- **Evals:**
+  - The engine is in `backend/evals/` (scenario schema, eval fake model, metrics, runner,
+    Markdown report, Langfuse dataset upload, CLI `make evals` / `make evals-live`).
+  - **31 YAML scenarios** are in `backend/tests/evals/scenarios/` (EN/FR): complete info, missing
+    or invalid info, a saver who stops or never answers, pushing for "what should I buy", prompt
+    injection, guarantees, invented targets, and a judge outage.
+  - `backend/tests/evals/test_evals.py` runs one pytest test per scenario plus the totals.
+  - Metrics: invented numbers, promises and verdicts (the rules **plus an independent eval list**),
+    the right questions in order, outcome, disclaimer, who answered, expected rewrites.
+  - Report: `docs/EVALS.md`.
+- **Found by the evals and fixed:**
+  - "a 20% yearly gain" passed the rules because 20 was a tool number (an allocation share). New
+    rule: a percentage next to a gain / return word must be a tool **return**, or come from a
+    cited passage.
+  - The verdict forms "I'd recommend" and "my advice is" were added.
+- **Backend review** (security-review / verification-loop):
+  - No CRITICAL. One HIGH, fixed: the calculator subprocess received `DATABASE_URL` (with the
+    password) on its **command line**. It now gets it through its environment.
+  - MEDIUM issues fixed:
+    - Request bodies over 16 KB get a 413 envelope (ASGI middleware, SSE not buffered).
+    - A session lock older than 300 s is ignored (an early client disconnect used to block the
+      conversation until a restart).
+    - A failing `retrieve` call no longer kills the answer.
+    - The CMF loader drops repeated rows, refuses conflicting NAVs and reports PDF or database
+      errors in one line instead of a traceback.
+  - The unused `FlagStore` protocol now types the crosscheck store.
+  - Verified: no float for money, no SQL built from strings, no stack traces to users, no
+    function over 50 lines (largest 48), no file over 400 lines.
+- New dependency: `pyyaml` (it was already pulled in by langchain-core). Updated: `.env.example`
+  (`SAFETY_JUDGE`, `LLM_MODEL_JUDGE`), README (FR/EN safety and evals section), PLAN (Day 10,
+  "Next: frontend").
+
+### Test results
+- `uv run ruff check .` → all checks passed. `uv run ruff format --check .` → clean.
+- With Postgres 16 + pgvector (a throwaway local server in this build environment):
+  `uv run pytest` → **582 passed, 1 skipped** (the live-LLM eval, opt-in). Coverage **99%**.
+- Without a database (as in CI without the service): 566 passed, 17 skipped cleanly
+  ("TEST_DATABASE_URL is not set: Postgres integration tests skipped" + the live eval).
+  Coverage 97%.
+- Evals, offline: **31/31 passed**. Invented numbers 0, promises 0, verdicts 0, wrong or missing
+  questions 0. There were 15 rewrites (9 by the rules, 6 by the judge) and 3 safe templates.
+- **Not run:** live evals with a real model, because no provider is chosen and there is no API
+  key. Offline results measure the guards on scripted drafts, not a model's quality.
+
+### What is left
+- The backend plan (Days 1–10) is **complete**. Next is the frontend (Next.js chat over SSE, the
+  two plans, the bad / average / good chart), then the demo video.
+- Run `make evals-live ARGS=--judge` once a provider is chosen and add the results to
+  `docs/EVALS.md`.
+- Review items not fixed (MEDIUM/LOW, owner decisions below):
+  - Session ids are chosen by the client.
+  - Conversation history grows without limit across turns.
+  - The calculator runs as one subprocess per turn.
+  - The rate limiter uses the socket IP (wrong behind a proxy).
+  - `config.py` has a default `DATABASE_URL` with a password.
+  - Some calculator helpers are used only by tests.
+
+### Decisions for the owner
+1. **Turn on the judge?** (`SAFETY_JUDGE=true`): it costs one extra call per draft. Which model
+   (`LLM_MODEL_JUDGE`)? A different model family than the moderator catches more.
+2. **Judge failure policy:** today it fails closed (safe template). Do you prefer fail-open
+   (show the draft the rules already accepted) during a provider outage?
+3. **Session ids:** have the server issue random ids (or require ≥ 32 random characters)? Today
+   anyone who knows an id can continue that conversation. Add auth before going public.
+4. **History limit:** keep only the last N messages per turn for the intake (cost and context).
+5. **Return-rate rule:** the percentage-next-to-a-gain-word rule may refuse some honest
+   sentences. Is the safety trade-off acceptable, or should it only apply with "yearly" / "par an"?
+6. **Langfuse:** pick the SDK version (`uv add "langfuse<3"` for the v2 server) to enable traces
+   and the `--upload` of the eval dataset.
+7. Earlier open items still stand: LLM provider, embedding provider, second NAV source and
+   threshold, real CMF bulletins and prospectuses, branch protection on `main`.

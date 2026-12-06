@@ -6,6 +6,7 @@ Demo without Docker or an API key: CHECKPOINTER=memory API_DATA=sample LLM_PROVI
 Routes: POST /chat (SSE), GET /funds, GET /funds/{fund_id}/stats, GET /health.
 """
 
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -15,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from backend.api import errors
+from backend.api.bodylimit import BodySizeLimitMiddleware
 from backend.api.chat import stream_turn
 from backend.api.ratelimit import RateLimitMiddleware, SlidingWindowLimiter
 from backend.api.resources import ApiResources, production_resources
@@ -50,6 +52,11 @@ SSE_DOC = {
 }
 
 
+# A turn normally ends in seconds; a lock older than this is stale (client gone before the
+# stream started, so the release below never ran) and is ignored.
+BUSY_TIMEOUT_SECONDS = 300.0
+
+
 def _resources(request: Request) -> ApiResources:
     return request.app.state.resources
 
@@ -57,7 +64,7 @@ def _resources(request: Request) -> ApiResources:
 def _lifespan(settings: Settings, resources: ApiResources | None):
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.busy_sessions = set()
+        app.state.busy_sessions = {}  # session_id -> time.monotonic() when the turn started
         if resources is not None:
             app.state.resources = resources
             yield
@@ -74,17 +81,18 @@ async def _release(app: FastAPI, session_id: str, stream: AsyncIterator[str]):
         async for event in stream:
             yield event
     finally:
-        app.state.busy_sessions.discard(session_id)
+        app.state.busy_sessions.pop(session_id, None)
 
 
 def _add_routes(app: FastAPI) -> None:
     @app.post("/chat", tags=["chat"], response_class=StreamingResponse, responses=SSE_DOC)
     async def chat(body: ChatRequest, request: Request) -> StreamingResponse:
         """Send one message; the reply streams as SSE. Memory is kept per `session_id`."""
-        busy: set[str] = request.app.state.busy_sessions
-        if body.session_id in busy:
+        busy: dict[str, float] = request.app.state.busy_sessions
+        now = time.monotonic()
+        if now - busy.get(body.session_id, -BUSY_TIMEOUT_SECONDS) < BUSY_TIMEOUT_SECONDS:
             raise HTTPException(409, "This conversation is still answering. Wait for it.")
-        busy.add(body.session_id)
+        busy[body.session_id] = now
         stream = stream_turn(_resources(request).graph, body.session_id, body.message)
         return StreamingResponse(
             _release(request.app, body.session_id, stream),
@@ -128,6 +136,7 @@ def create_app(settings: Settings | None = None, resources: ApiResources | None 
         lifespan=_lifespan(settings, resources),
     )
     errors.install(app)
+    app.add_middleware(BodySizeLimitMiddleware)
     app.add_middleware(
         RateLimitMiddleware, limiter=SlidingWindowLimiter(settings.rate_limit_per_minute)
     )
