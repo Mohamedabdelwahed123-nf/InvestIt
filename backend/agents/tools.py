@@ -29,15 +29,18 @@ async def tools_from_session(session: ClientSession) -> dict[str, BaseTool]:
 
 
 def stdio_tools_provider(*, sample: bool = False, db_url: str | None = None) -> ToolsProvider:
-    """Provider that starts `python -m backend.calculator.mcp_server` over stdio per session."""
+    """Provider that starts `python -m backend.calculator.mcp_server` over stdio per session.
+
+    The database URL (it holds the password) goes through the child's environment, never its
+    command line, which any local user can read with `ps`.
+    """
     args = ["-m", "backend.calculator.mcp_server", "--log-level", "WARNING"]
     if sample:
         args.append("--sample")
+    connection: dict[str, Any] = {"transport": "stdio", "command": sys.executable, "args": args}
     if db_url:
-        args += ["--db-url", db_url]
-    client = MultiServerMCPClient(
-        {SERVER: {"transport": "stdio", "command": sys.executable, "args": args}}
-    )
+        connection["env"] = {"DATABASE_URL": db_url}
+    client = MultiServerMCPClient({SERVER: connection})  # type: ignore[dict-item]
 
     @asynccontextmanager
     async def provider() -> AsyncIterator[Mapping[str, BaseTool]]:

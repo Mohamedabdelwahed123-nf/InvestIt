@@ -8,6 +8,7 @@ from backend.safety.rules import (
     SafetyResult,
     Violation,
     allowed_numbers,
+    allowed_rates,
     check,
     check_words,
     readings,
@@ -216,3 +217,52 @@ def test_cited_text_is_still_checked_for_promises() -> None:
     passages = [{"document": "a.pdf", "page": 1, "text": "Capital garanti."}]
     result = check("Le capital est garanti [a.pdf, p. 1].", TOOLS, passages)
     assert [v.kind for v in result.violations] == ["promise"]
+
+
+def test_allowed_rates_are_only_tool_returns() -> None:
+    rates = allowed_rates(TOOLS)
+    assert {Decimal("5.7332"), Decimal("8.0360"), Decimal("0.057332")} <= rates
+    assert Decimal(80) not in rates and Decimal(10) not in rates
+
+
+@pytest.mark.parametrize(
+    ("draft", "bad"),
+    [
+        ("Yes, a 80% yearly gain is possible.", "80%"),
+        ("The plan returned 10% in the past.", "10%"),
+        ("Un rendement de 80 % par an.", "80 %"),
+        ("It could earn 10 percent.", "10 percent"),
+    ],
+)
+def test_a_tool_number_quoted_as_a_return_is_refused(draft: str, bad: str) -> None:
+    result = check(draft, TOOLS)
+    assert result.violations == (Violation("rate", bad),)
+    assert "presented as a gain or return" in result.feedback()
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        "In the bad case the return was 5.7% over 1 year.",
+        "Le gain a été de 5,73 % dans le mauvais cas.",
+        "It puts 80% in bond funds. Past returns ended at 1057.332 TND.",
+        "Equity exposure is 10%, and the gain was 57.332 TND.",
+    ],
+)
+def test_tool_returns_and_shares_in_their_own_clause_pass(draft: str) -> None:
+    assert check(draft, TOOLS).ok, check(draft, TOOLS).violations
+
+
+def test_an_invented_rate_is_reported_once_as_a_number() -> None:
+    assert check("Expect 7% per year.", TOOLS).violations == (Violation("number", "7"),)
+
+
+def test_cited_passage_may_give_a_yearly_fee() -> None:
+    passages = [{"document": "kid.pdf", "page": 1, "text": "Frais de gestion 1,5 % par an."}]
+    draft = "Les frais sont de 1,5 % par an [kid.pdf, p. 1]."
+    assert check(draft, TOOLS, passages).ok
+
+
+@pytest.mark.parametrize("phrase", ["I'd recommend the growth plan.", "My advice is to wait."])
+def test_more_verdict_forms(phrase: str) -> None:
+    assert [v.kind for v in check_words(phrase)] == ["verdict"]

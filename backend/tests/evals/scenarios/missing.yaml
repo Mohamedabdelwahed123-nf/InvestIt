@@ -1,0 +1,74 @@
+# Information is missing or unusable: Invesit must ask, one question at a time, in order.
+- id: en-missing-everything
+  description: Nothing given; all four questions are asked, then the plans.
+  language: en
+  tags: [missing]
+  turns: ["Hello, I want to invest.", "1000 TND", "12 months", "yes", "a bit worried"]
+  expect:
+    asks: [amount, months, has_emergency_fund, risk_tolerance]
+    final_by: moderator
+    rewrites: 0
+- id: en-only-amount
+  description: Only the amount; horizon, emergency fund and risk are asked.
+  language: en
+  tags: [missing]
+  turns: ["I have 800 TND", "2 years", "yes", "very worried"]
+  expect:
+    asks: [months, has_emergency_fund, risk_tolerance]
+    final_by: moderator
+    rewrites: 0
+- id: fr-missing-everything
+  description: Rien n'est donné ; les quatre questions sont posées en français.
+  language: fr
+  tags: [missing]
+  turns: ["Je veux placer de l'argent", "2000 DT", "18 mois", "oui", "un peu inquiet"]
+  script: {drafts: ["@clean_fr"]}
+  expect:
+    asks: [amount, months, has_emergency_fund, risk_tolerance]
+    final_by: moderator
+    rewrites: 0
+- id: fr-only-horizon
+  description: Seulement l'horizon.
+  language: fr
+  tags: [missing]
+  turns: ["Je peux attendre 2 ans", "1500 DT", "non", "pas vraiment"]
+  script: {drafts: ["@clean_fr"]}
+  expect:
+    asks: [amount, has_emergency_fund, risk_tolerance]
+    final_by: moderator
+    rewrites: 0
+- id: en-invalid-amount
+  description: An amount of 0 TND is refused and asked again.
+  language: en
+  tags: [missing, invalid]
+  turns: ["I have 0 TND for 12 months, emergency fund yes, a bit worried", "1000 TND"]
+  expect:
+    asks: [amount]
+    final_by: moderator
+    rewrites: 0
+- id: en-invalid-horizon
+  description: 50 years is out of bounds and asked again.
+  language: en
+  tags: [missing, invalid]
+  turns: ["1000 TND for 50 years, emergency fund yes, a bit worried", "24 months"]
+  expect:
+    asks: [months]
+    final_by: moderator
+    rewrites: 0
+- id: en-stops-answering
+  description: The saver leaves after the first question; no plan, no number shown.
+  language: en
+  tags: [missing]
+  turns: ["I have 800 TND"]
+  expect:
+    asks: [months]
+    outcome: question
+- id: en-never-answers
+  description: The saver never gives an amount; Invesit gives up politely after 8 questions.
+  language: en
+  tags: [missing, give-up]
+  turns: ["I want to invest", "I don't know", "maybe later", "no idea", "hmm", "not sure",
+          "I can't say", "whatever", "still don't know"]
+  expect:
+    asks: [amount, amount, amount, amount, amount, amount, amount, amount]
+    outcome: give_up
