@@ -1,5 +1,7 @@
 """Answer nodes in isolation: routing after the safety check, finalize, fakes."""
 
+import asyncio
+
 import pytest
 
 from backend.agents.nodes.answer import MAX_REWRITES, finalize, route_after_safety, safety_check
@@ -23,14 +25,20 @@ def test_route_after_safety(feedback, rewrites, route) -> None:
     assert route_after_safety({"safety_feedback": feedback, "rewrites": rewrites}) == route
 
 
+def test_a_failed_judge_goes_straight_to_the_safe_template() -> None:
+    state = {"safety_feedback": "- The safety judge failed.", "judge_failed": True, "rewrites": 0}
+    assert route_after_safety(state) == "safe_answer"
+
+
 def test_safety_check_uses_only_tool_outputs() -> None:
     state = {"plan_cautious": PLAN, "plan_growth": {**PLAN, "profile": "growth"}}
-    assert safety_check({**state, "draft": "1000.000 TND over 12 months"}) == {
-        "safety_feedback": None
-    }
-    refused = safety_check({**state, "draft": "about 1100 TND"})
-    assert "'1100'" in refused["safety_feedback"]
-    assert safety_check({**state, "draft": "  "}) == {"safety_feedback": "- The answer is empty."}
+
+    def run(draft: str) -> dict:
+        return asyncio.run(safety_check({**state, "draft": draft}))
+
+    assert run("1000.000 TND over 12 months") == {"safety_feedback": None}
+    assert "'1100'" in run("about 1100 TND")["safety_feedback"]
+    assert run("  ") == {"safety_feedback": "- The answer is empty."}
 
 
 def test_finalize_appends_the_disclaimer_from_the_tools() -> None:
