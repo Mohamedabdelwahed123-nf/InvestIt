@@ -59,3 +59,12 @@ class NavPoint:
     date: date
     nav: Decimal
     source: str
+
+
+@dataclass(frozen=True, slots=True)
+class DataFlagRecord:
+    """A data-quality problem on one fund and day (row of `data_flags`), keyed by fund code."""
+
+    fund_code: str
+    date: date
+    issue: str

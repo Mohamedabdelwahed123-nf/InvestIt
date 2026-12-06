@@ -52,6 +52,7 @@ NEW_TURN_RESET: dict[str, Any] = {
     "plan_cautious": None,
     "plan_growth": None,
     "sims": None,
+    "sources": [],
 }
 
 
@@ -71,6 +72,12 @@ def _ok(event: str, data: Mapping[str, Any]) -> str:
     return sse(event, {"success": True, "data": data, "error": None})
 
 
+def citations(sources: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Prospectus pages retrieved for the answer (document, page), without duplicates."""
+    pages = dict.fromkeys((str(s["document"]), int(s["page"])) for s in sources)
+    return [{"document": d, "page": p} for d, p in pages]
+
+
 def answer_payload(values: Mapping[str, Any]) -> dict[str, Any]:
     """The checked answer and the verbatim calculator outputs (the only source of numbers)."""
     cautious, growth = values.get("plan_cautious"), values.get("plan_growth")
@@ -81,6 +88,7 @@ def answer_payload(values: Mapping[str, Any]) -> dict[str, Any]:
         "simulations": values.get("sims"),
         "simulation_error": values.get("calc_error"),
         "data_sources": values.get("data_sources", []),
+        "sources": citations(values.get("sources") or []),
         "disclaimer": values.get("disclaimer", ""),
     }
 
