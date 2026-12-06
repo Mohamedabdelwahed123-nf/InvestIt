@@ -16,8 +16,12 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from backend.db.domain import DataFlagRecord, NavRecord
+
+if TYPE_CHECKING:
+    from backend.db.repository import FlagStore
 
 DEFAULT_THRESHOLD = Decimal("0.01")
 _GAP_PLACES = Decimal("0.000001")
@@ -91,7 +95,7 @@ def _args(argv: Sequence[str] | None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
-def _store(db_url: str | None):
+def _store(db_url: str | None) -> "FlagStore":
     from backend.db.repository import SqlFundRepository
     from backend.db.session import make_engine, make_session_factory
 
