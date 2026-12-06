@@ -6,7 +6,7 @@ import types
 import pytest
 
 from backend.agents import llm as llm_module
-from backend.agents.llm import LLMConfigError, make_llm, model_name
+from backend.agents.llm import LLMConfigError, make_judge_llm, make_llm, model_name
 from backend.agents.offline import OfflineChatModel
 from backend.config import Settings
 
@@ -75,3 +75,33 @@ def test_missing_package_names_it_without_leaking_the_key(monkeypatch) -> None:
     with pytest.raises(LLMConfigError, match="langchain-mistralai") as info:
         make_llm("strong", s)
     assert "secret-key-123" not in str(info.value)
+
+
+def test_judge_role_uses_the_judge_model_or_falls_back() -> None:
+    assert model_name("judge", settings(llm_model="strong", llm_model_judge="j")) == "j"
+    assert model_name("judge", settings(llm_model="strong")) == "strong"
+
+
+def test_judge_is_off_by_default_and_with_the_fake_provider(fake_provider) -> None:
+    assert (
+        make_judge_llm(settings(llm_provider="anthropic", llm_model="m", llm_api_key="k")) is None
+    )
+    assert make_judge_llm(settings(llm_provider="fake", safety_judge=True)) is None
+
+
+def test_judge_is_built_when_enabled(fake_provider) -> None:
+    judge = make_judge_llm(
+        settings(
+            llm_provider="anthropic",
+            llm_model="strong",
+            llm_model_judge="judge-model",
+            llm_api_key="k",
+            safety_judge=True,
+        )
+    )
+    assert judge.kwargs["model"] == "judge-model"
+
+
+def test_judge_reads_default_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(llm_module, "get_settings", lambda: settings(llm_provider="fake"))
+    assert make_judge_llm() is None

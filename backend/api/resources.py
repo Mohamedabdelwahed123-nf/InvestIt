@@ -17,7 +17,7 @@ from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy import make_url
 
 from backend.agents.graph import build_graph
-from backend.agents.llm import make_llm
+from backend.agents.llm import make_judge_llm, make_llm
 from backend.agents.tools import stdio_tools_provider
 from backend.calculator.service import CalculatorService, load_sample_repository
 from backend.config import Settings
@@ -80,6 +80,7 @@ async def production_resources(settings: Settings) -> AsyncIterator[ApiResources
             ),
             checkpointer=saver,
             retrieve=retrieve_tool_from_settings(settings),
+            judge_llm=make_judge_llm(settings),
         )
         yield ApiResources(
             graph=graph,
