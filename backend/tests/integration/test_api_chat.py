@@ -4,6 +4,8 @@ The conversation memory is the LangGraph checkpointer keyed by session_id (in-me
 Postgres version is in test_api_postgres.py).
 """
 
+import time
+
 import pytest
 
 from backend.agents.schemas import IntakeExtraction
@@ -117,7 +119,8 @@ async def test_the_session_is_released_after_a_turn(tools, sample_repo) -> None:
 
 async def test_a_busy_session_is_refused(tools, sample_repo) -> None:
     async with api(app_resources([], tools, sample_repo)) as c:
-        c._transport.app.state.busy_sessions.add("session-0006")  # type: ignore[attr-defined]
+        busy = c._transport.app.state.busy_sessions  # type: ignore[attr-defined]
+        busy["session-0006"] = time.monotonic()
         response = await c.post("/chat", json={"session_id": "session-0006", "message": "hi"})
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "conflict"
@@ -144,3 +147,13 @@ async def test_invalid_chat_requests_are_refused(body, field, tools, sample_repo
     assert payload["error"]["code"] == "invalid_request"
     assert field in [d["field"] for d in payload["error"]["details"]]
     assert "x" * 50 not in response.text, "the input is not echoed back"
+
+
+async def test_a_stale_lock_does_not_block_the_session_forever(tools, sample_repo) -> None:
+    from backend.api.main import BUSY_TIMEOUT_SECONDS
+
+    async with api(app_resources([STEP1], tools, sample_repo)) as c:
+        busy = c._transport.app.state.busy_sessions  # type: ignore[attr-defined]
+        busy["session-0008"] = time.monotonic() - BUSY_TIMEOUT_SECONDS - 1
+        await say(c, "session-0008", "I have 1000 TND")
+        assert "session-0008" not in busy

@@ -134,3 +134,14 @@ async def test_openapi_docs_describe_the_demo(res) -> None:
     assert "text/event-stream" in chat["responses"]["200"]["content"]
     assert "demo-session-1" in spec["info"]["description"]
     assert "not advice" in spec["info"]["description"]
+
+
+async def test_a_too_large_body_is_refused_before_validation(res) -> None:
+    async with api(res) as c:
+        response = await c.post(
+            "/chat",
+            content=b'{"session_id": "session-0009", "message": "' + b"x" * 20_000 + b'"}',
+            headers={"Content-Type": "application/json"},
+        )
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "too_large"
