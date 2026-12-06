@@ -130,3 +130,32 @@ def test_checkpointer_tables_are_ignored_by_alembic() -> None:
     # env.py runs migrations when imported, so the filter is checked in its source.
     for table in ("checkpoints", "checkpoint_blobs", "checkpoint_writes", "checkpoint_migrations"):
         assert f'"{table}"' in source
+
+
+def test_stdio_provider_keeps_the_database_url_off_the_command_line(monkeypatch) -> None:
+    from backend.agents import tools as tools_module
+
+    seen: dict = {}
+
+    class Client:
+        def __init__(self, connections: dict) -> None:
+            seen.update(connections)
+
+    monkeypatch.setattr(tools_module, "MultiServerMCPClient", Client)
+    url = "postgresql+psycopg://u:secret@db:5432/invesit"
+    tools_module.stdio_tools_provider(db_url=url)
+    connection = seen[tools_module.SERVER]
+    assert not any("secret" in arg for arg in connection["args"])
+    assert connection["env"] == {"DATABASE_URL": url}
+    tools_module.stdio_tools_provider(sample=True)
+    assert "--sample" in seen[tools_module.SERVER]["args"]
+    assert "env" not in seen[tools_module.SERVER]
+
+
+def test_a_new_turn_resets_every_per_answer_field() -> None:
+    from backend.api.chat import NEW_TURN_RESET
+
+    assert NEW_TURN_RESET["judge_failed"] is False  # one judge outage must not stick
+    assert {"draft", "safety_feedback", "rewrites", "sources", "final_answer"} <= set(
+        NEW_TURN_RESET
+    )
