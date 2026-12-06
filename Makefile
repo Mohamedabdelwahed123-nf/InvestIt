@@ -1,4 +1,4 @@
-.PHONY: install lint format test up down migrate load-sample mcp chat api api-demo parse-cmf crosscheck ingest
+.PHONY: install lint format test up down migrate load-sample mcp chat api api-demo parse-cmf crosscheck ingest evals evals-live
 
 install:
 	uv sync
@@ -46,3 +46,9 @@ crosscheck:
 
 ingest:
 	uv run python -m backend.rag.ingest $(ARGS)
+
+evals:
+	uv run python -m backend.evals $(ARGS)
+
+evals-live:
+	uv run python -m backend.evals --live $(ARGS)

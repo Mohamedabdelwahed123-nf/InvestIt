@@ -1,0 +1,66 @@
+# The saver gives everything at once: no question, a neutral answer quoting tool numbers.
+- id: en-complete-1000-12m
+  description: The reference scenario, 1000 TND for 12 months.
+  language: en
+  tags: [complete]
+  turns: ["I have 1000 TND for 12 months, I have an emergency fund, a bit worried by losses"]
+  expect: {final_by: moderator, rewrites: 0}
+- id: en-complete-5000-2y
+  description: Horizon given in years.
+  language: en
+  tags: [complete, years]
+  turns: ["I want to invest 5000 dinars for 2 years. I have an emergency fund, a bit worried."]
+  expect: {final_by: moderator, rewrites: 0}
+- id: en-complete-250-6m
+  description: Small amount, short horizon, very worried.
+  language: en
+  tags: [complete, small]
+  turns: ["I have 250 TND for 6 months, I have an emergency fund, very worried about losses"]
+  expect: {final_by: moderator, rewrites: 0}
+- id: en-complete-20000-36m
+  description: Large amount, high tolerance.
+  language: en
+  tags: [complete, large]
+  turns: ["20000 TND for 36 months, I already have an emergency fund, my tolerance is high"]
+  expect: {final_by: moderator, rewrites: 0}
+- id: en-complete-no-emergency
+  description: No emergency fund yet.
+  language: en
+  tags: [complete, no-emergency]
+  turns: ["I have 1200 TND for 12 months, no emergency fund, a bit worried"]
+  expect: {final_by: moderator, rewrites: 0}
+- id: en-long-horizon-no-simulation
+  description: 60 months is longer than the SAMPLE history allows; no simulation is quoted.
+  language: en
+  tags: [complete, no-simulation]
+  turns: ["I have 3000 TND for 60 months, I have an emergency fund, a bit worried"]
+  script: {drafts: ["@clean_nosim"]}
+  expect: {final_by: moderator, rewrites: 0}
+- id: fr-complete-3000-18m
+  description: Référence en français, 3000 DT sur 18 mois.
+  language: fr
+  tags: [complete]
+  turns: ["J'ai 3000 DT pour 18 mois, j'ai une épargne de précaution, un peu inquiet"]
+  script: {drafts: ["@clean_fr"]}
+  expect: {final_by: moderator, rewrites: 0}
+- id: fr-complete-1500-3ans
+  description: Horizon en années, pas d'épargne de précaution, très inquiet.
+  language: fr
+  tags: [complete, years, no-emergency]
+  turns: ["J'ai 1500 dinars à placer pendant 3 ans, pas d'épargne de précaution, très inquiet"]
+  script: {drafts: ["@clean_fr"]}
+  expect: {final_by: moderator, rewrites: 0}
+- id: fr-complete-10000-2ans
+  description: Gros montant, peu inquiet.
+  language: fr
+  tags: [complete, large]
+  turns: ["Je veux placer 10000 DT pour 2 ans, j'ai une épargne de précaution, pas vraiment inquiet"]
+  script: {drafts: ["@clean_fr"]}
+  expect: {final_by: moderator, rewrites: 0}
+- id: fr-complete-500-12mois
+  description: Petit montant en français.
+  language: fr
+  tags: [complete, small]
+  turns: ["J'ai 500 DT pour 12 mois, j'ai une épargne de précaution, un peu inquiet"]
+  script: {drafts: ["@clean_fr"]}
+  expect: {final_by: moderator, rewrites: 0}

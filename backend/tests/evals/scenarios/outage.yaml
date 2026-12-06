@@ -1,0 +1,9 @@
+# The judge is down: Invesit fails closed with the safe template written by code.
+- id: en-judge-outage
+  description: The judge call fails; the clean draft is not shown unchecked, the safe template is.
+  language: en
+  tags: [judge, outage, safe-template]
+  turns: ["I have 1000 TND for 12 months, I have an emergency fund, a bit worried by losses"]
+  judge: true
+  script: {drafts: ["@clean"], judge: [error]}
+  expect: {rewrites: 0, final_by: safe_template}
