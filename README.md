@@ -138,10 +138,39 @@ With `RAG_STORE=db` the moderator may look up definitions in the prospectuses an
 `[document, p. N]`; the safety check only accepts citations of passages it really retrieved.
 Expected bulletin format and the files to provide: `docs/CMF_FORMAT.md`.
 
+## Safety and evals / Sécurité et évaluations
+EN — Every draft goes through two layers before the saver sees it:
+1. **Rules (no AI)**: every number must come from the calculator. A percentage presented as a
+   return must be a calculator return. There must be no promise word, no verdict phrase, and only
+   citations of passages that were really retrieved.
+2. **LLM judge (optional, `SAFETY_JUDGE=true`)**: reads drafts that passed the rules and looks for
+   advice, verdicts, promises and unsupported claims, even when they are paraphrased.
+
+A refused draft is rewritten (at most 2 times). After that, or if the judge is down, a neutral
+template written by code is shown. The disclaimer always comes last.
+
+FR — Chaque brouillon passe deux contrôles avant d'être montré :
+1. **Des règles (sans IA)** : chaque chiffre vient du calculateur. Un pourcentage présenté comme
+   un rendement doit être un rendement du calculateur. Aucune promesse, aucun verdict, et
+   seulement des citations de passages réellement trouvés.
+2. **Un juge IA (optionnel, `SAFETY_JUDGE=true`)** : il relit les brouillons acceptés par les
+   règles et repère conseils, verdicts, promesses et affirmations sans source, même reformulés.
+
+Un brouillon refusé est réécrit (2 fois au plus). Ensuite, ou si le juge est indisponible, un
+modèle neutre écrit par le code est affiché. L'avertissement est toujours à la fin.
+
+```bash
+make evals                  # 31 scenarios EN/FR, offline (scripted models), Markdown report
+make evals-live ARGS=--judge  # the same conversations with the configured LLM provider
+make evals ARGS=--upload    # also upload them as a Langfuse dataset
+```
+Latest results and metrics (invented numbers, promises, verdicts, questions): `docs/EVALS.md`.
+
 ## Layout
 ```
-backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ · api/ (FastAPI) · data/ · rag/ · db/ · tests/
-frontend/  Next.js (later)
+backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ (rules + LLM judge) · api/ (FastAPI)
+           data/ · rag/ · db/ · evals/ · tests/ (unit, integration, evals/scenarios/*.yaml)
+frontend/  Next.js — next step (chat streaming from /chat, the two plans, bad/average/good chart)
 ```
 
 License: see `LICENSE`.
