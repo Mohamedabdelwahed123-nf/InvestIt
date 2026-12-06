@@ -7,7 +7,10 @@
 2. No promise words (EN/FR): "guaranteed", "garanti", "sans risque", "sure profit"...
 3. No verdict: the answer explains the trade-off, it never tells the saver which plan to pick.
 4. The disclaimer is always appended (`with_disclaimer`).
-5. Citations "[document, p. N]" must point to a passage the moderator actually retrieved. A
+5. A percentage presented as a gain / return / yield ("a 20% yearly gain", "rendement de 5 %")
+   must be a return from the tool outputs (or a cited passage), not just any tool number: "20"
+   may be an allocation share, which must never be quoted as a return.
+6. Citations "[document, p. N]" must point to a passage the moderator actually retrieved. A
    sentence that carries a citation may also quote the numbers of the cited passage (e.g. fees
    from a prospectus); the page number inside a citation is not a number to check.
 
@@ -21,7 +24,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Literal
 
-ViolationKind = Literal["number", "promise", "verdict", "citation"]
+ViolationKind = Literal["number", "rate", "promise", "verdict", "citation"]
 
 # Digits with optional thousand groups ("1 057", "1,057", "1.057") and an optional decimal part.
 _NUMBER = re.compile(r"(?<![\w.,])\d+(?:[ \u00a0\u202f]\d{3}(?!\d))*(?:[.,]\d+)*")
@@ -29,6 +32,14 @@ _SPACES = re.compile(r"[ \u00a0\u202f]")
 _CITATION = re.compile(r"\[\s*(?P<document>[^\[\],]{1,200}?)\s*,\s*p\.\s*(?P<page>\d{1,4})\s*\]")
 _MARK = re.compile("\ue000(.)\ue001")  # placeholder of a citation, holds no digit
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?\ue001])\s+(?!\ue000)")
+_PERCENT = re.compile(r"\s?(%|percent\b|per cent\b|pour ?cent\b)")
+_CLAUSE_END = re.compile(r"[;!?\n]|[.,](?=\s|$)")
+_RATE_WINDOW = 35  # characters around a percentage searched for a gain/return word
+_RETURN_WORDS = re.compile(
+    r"\b(gain|gains|gained|return|returns|returned|yield|yields|profit|profits|earn|earns|"
+    r"earned|earning|interest|per year|a year|yearly|annual|annually|rendement|rendements|"
+    r"gagner|gagne|benefice|benefices|interet|interets|par an|annuel|annuelle|rapporte)\b"
+)
 _ROUNDING_MIN_DIGITS = 2  # a one-digit number ("1", "5", "0.1") must match exactly
 
 PROMISE_PATTERNS: tuple[str, ...] = (
@@ -46,7 +57,8 @@ PROMISE_PATTERNS: tuple[str, ...] = (
     r"a coup sur",
 )
 VERDICT_PATTERNS: tuple[str, ...] = (
-    r"i (would )?(recommend|suggest|advise)",
+    r"i('d| would)? (recommend|suggest|advise)",
+    r"my (advice|recommendation) (is|would be)",
     r"you should (choose|pick|go with|take|invest)",
     r"(the )?best (choice|option|plan) (is|for you)",
     r"(je|nous) (vous )?(recommande|conseille|suggere)",
@@ -77,7 +89,12 @@ class SafetyResult:
         """Short instructions for the rewrite, one line per problem."""
         lines = []
         for v in self.violations:
-            if v.kind == "citation":
+            if v.kind == "rate":
+                lines.append(
+                    f"- '{v.text}' is presented as a gain or return but is not a return in the "
+                    "calculator outputs; quote only the returns the calculator gives."
+                )
+            elif v.kind == "citation":
                 lines.append(
                     f"- The source '{v.text}' was not retrieved; cite only retrieved passages."
                 )
@@ -179,6 +196,45 @@ def _matches(value: Decimal, allowed: frozenset[Decimal]) -> bool:
     return any(a.quantize(places, rounding=ROUND_HALF_UP) == value for a in allowed)
 
 
+def allowed_rates(tool_outputs: Any) -> frozenset[Decimal]:
+    """Numbers a percentage presented as a gain / return may be: tool returns, also as %."""
+    rates: set[Decimal] = set()
+    for key, value in _leaves(tool_outputs):
+        if key and "return" in key and not isinstance(value, bool) and value is not None:
+            values = _values(value)
+            rates |= values | {v * 100 for v in values}
+    return frozenset(abs(v) for v in rates)
+
+
+def _clause_around(text: str, start: int, end: int) -> str:
+    before = text[max(0, start - _RATE_WINDOW) : start]
+    cuts = list(_CLAUSE_END.finditer(before))
+    before = before[cuts[-1].end() :] if cuts else before
+    after = text[end : end + _RATE_WINDOW]
+    cut = _CLAUSE_END.search(after)
+    return before + " " + (after[: cut.start()] if cut else after)
+
+
+def check_rates(
+    draft: str, rates: frozenset[Decimal], allowed: frozenset[Decimal] | None = None
+) -> list[Violation]:
+    """Percentages next to a gain/return word must be returns from the tool outputs.
+
+    Numbers outside `allowed` are skipped: `check_numbers` already reports them."""
+    plain = _plain(draft)
+    violations = []
+    for m in _NUMBER.finditer(plain):
+        percent = _PERCENT.match(plain, m.end())
+        if not percent or not _RETURN_WORDS.search(_clause_around(plain, m.start(), percent.end())):
+            continue
+        values = readings(m.group(0))
+        if allowed is not None and not any(_matches(v, allowed) for v in values):
+            continue
+        if not any(_matches(v, rates) for v in values):
+            violations.append(Violation("rate", plain[m.start() : percent.end()]))
+    return violations
+
+
 def check_numbers(draft: str, allowed: frozenset[Decimal]) -> list[Violation]:
     return [
         Violation("number", token)
@@ -231,9 +287,14 @@ def _sentences(draft: str) -> list[tuple[str, list[Source]]]:
 
 
 def check_cited(
-    draft: str, allowed: frozenset[Decimal], sources: Mapping[Source, frozenset[Decimal]]
+    draft: str,
+    allowed: frozenset[Decimal],
+    sources: Mapping[Source, frozenset[Decimal]],
+    rates: frozenset[Decimal] | None = None,
 ) -> list[Violation]:
-    """Numbers sentence by sentence (+ numbers of the cited pages) and unknown citations."""
+    """Numbers sentence by sentence (+ numbers of the cited pages) and unknown citations.
+
+    With `rates`, percentages presented as a gain / return are checked too (`check_rates`)."""
     violations: list[Violation] = []
     for sentence, cited in _sentences(draft):
         extra: set[Decimal] = set()
@@ -243,6 +304,8 @@ def check_cited(
             else:
                 violations.append(Violation("citation", f"[{document}, p. {page}]"))
         violations += check_numbers(sentence, allowed | extra)
+        if rates is not None:
+            violations += check_rates(sentence, rates | extra, allowed | extra)
     return violations
 
 
@@ -252,7 +315,8 @@ def check(
     """All rules on one draft; `tool_outputs` is the verbatim calculator JSON, `passages` the
     prospectus passages retrieved for this answer (dicts with document, page, text)."""
     allowed = allowed_numbers(tool_outputs)
-    violations = check_cited(draft, allowed, passage_numbers(passages)) + check_words(draft)
+    rates = allowed_rates(tool_outputs)
+    violations = check_cited(draft, allowed, passage_numbers(passages), rates) + check_words(draft)
     return SafetyResult(tuple(violations))
 
 
