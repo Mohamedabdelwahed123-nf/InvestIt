@@ -128,9 +128,19 @@ Every JSON body (and every SSE `data`) is `{success, data, error}`. Errors never
 traces; validation errors name the field without echoing the input. Rate limit: N requests/min
 per IP (in-process). CORS origins from `CORS_ORIGINS`. See `.env.example`.
 
+## Real data and prospectuses / Données réelles et prospectus
+```bash
+make parse-cmf ARGS=--dry-run          # CMF bulletin PDFs in backend/data/raw/ -> NAV rows
+make crosscheck ARGS="a.csv b.csv"     # NAV gaps > 1% between two sources -> data_flags
+make migrate && make ingest            # prospectus PDFs in backend/data/prospectuses/ -> pgvector
+```
+With `RAG_STORE=db` the moderator may look up definitions in the prospectuses and cites them as
+`[document, p. N]`; the safety check only accepts citations of passages it really retrieved.
+Expected bulletin format and the files to provide: `docs/CMF_FORMAT.md`.
+
 ## Layout
 ```
-backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ · api/ (FastAPI) · data/ · db/ · tests/
+backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ · api/ (FastAPI) · data/ · rag/ · db/ · tests/
 frontend/  Next.js (later)
 ```
 
