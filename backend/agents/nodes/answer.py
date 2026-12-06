@@ -67,7 +67,15 @@ async def _run_tool_calls(
                 ToolMessage(f"Unknown tool {call['name']!r}.", tool_call_id=call["id"] or "")
             )
             continue
-        message = await tool.ainvoke({**call, "type": "tool_call"})
+        try:
+            message = await tool.ainvoke({**call, "type": "tool_call"})
+        except Exception as exc:  # bad arguments or store down: answer without sources
+            logger.warning("retrieve failed, answering without sources: %s", type(exc).__name__)
+            message = ToolMessage(
+                "The search failed; answer without sources.",
+                tool_call_id=call["id"] or "",
+                status="error",
+            )
         messages.append(message)
         passages += message.artifact or []
     return messages, passages

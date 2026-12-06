@@ -47,6 +47,7 @@ NEW_TURN_RESET: dict[str, Any] = {
     "draft": None,
     "safety_feedback": None,
     "rewrites": 0,
+    "judge_failed": False,
     "questions_asked": 0,
     "calc_error": None,
     "plan_cautious": None,
