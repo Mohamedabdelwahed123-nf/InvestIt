@@ -42,6 +42,8 @@ describe("InvesitApp", () => {
 
     await user.type(screen.getByRole("textbox"), "12 mois{Enter}");
     expect(await screen.findByRole("heading", { name: "Vos deux plans" })).toBeInTheDocument();
+    // Keyboard focus comes back to the message box once the turn is over.
+    expect(screen.getByRole("textbox")).toHaveFocus();
 
     const cautious = screen.getByRole("article", { name: "Prudent" });
     expect(plain(within(cautious).getByText(/^800,000/).textContent)).toBe("800,000 TND");

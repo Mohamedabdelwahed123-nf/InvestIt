@@ -30,9 +30,9 @@ export function InvesitApp({ apiUrl, fetchImpl }: InvesitAppProps) {
     <div className={styles.shell}>
       <header className={styles.topbar}>
         <div className={styles.brand}>
-          <p className={styles.wordmark}>
+          <h1 className={styles.wordmark}>
             Inves<span>it</span>
-          </p>
+          </h1>
           <p className={styles.tagline}>{t.tagline}</p>
         </div>
         <div className={styles.actions}>

@@ -20,6 +20,8 @@ export function ChatPanel({ state, language, onSend }: ChatPanelProps) {
   const t = MESSAGES[language];
   const [draft, setDraft] = useState("");
   const logRef = useRef<HTMLOListElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const refocusAfterTurn = useRef(false);
 
   // Keep the newest message in view inside the scrollable conversation.
   useEffect(() => {
@@ -27,8 +29,16 @@ export function ChatPanel({ state, language, onSend }: ChatPanelProps) {
     if (log) log.scrollTop = log.scrollHeight;
   }, [state.entries.length]);
 
+  // The textarea is disabled during a turn, which drops keyboard focus: give it back after.
+  useEffect(() => {
+    if (state.busy || !refocusAfterTurn.current) return;
+    refocusAfterTurn.current = false;
+    inputRef.current?.focus();
+  }, [state.busy]);
+
   const submit = (text: string) => {
     if (!text.trim() || state.busy) return;
+    refocusAfterTurn.current = true;
     onSend(text);
     setDraft("");
   };
@@ -88,6 +98,7 @@ export function ChatPanel({ state, language, onSend }: ChatPanelProps) {
         </label>
         <textarea
           id="message"
+          ref={inputRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
@@ -117,7 +128,7 @@ function Progress({ steps, language }: ProgressProps) {
       <ul>
         {steps.map((node, i) => (
           <li key={`${node}-${i}`} data-current={i === steps.length - 1 || undefined}>
-            {t.steps[node] ?? node}
+            {Object.hasOwn(t.steps, node) ? t.steps[node] : node}
           </li>
         ))}
       </ul>
