@@ -1,0 +1,13 @@
+# Same bytes on every OS: the sample-data test compares generated CSVs byte for byte,
+# and Windows checkouts with core.autocrlf=true would otherwise get CRLF line endings.
+* text=auto eol=lf
+
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
