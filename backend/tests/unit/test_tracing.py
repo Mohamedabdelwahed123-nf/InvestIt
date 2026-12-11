@@ -52,7 +52,7 @@ def test_sdk_v2_handler(monkeypatch: pytest.MonkeyPatch) -> None:
     assert handler.kwargs == {
         "public_key": "pk-test",
         "secret_key": "sk-test",
-        "host": "http://localhost:3000",
+        "host": "http://localhost:3001",  # 3000 is the website's port
     }
 
 
