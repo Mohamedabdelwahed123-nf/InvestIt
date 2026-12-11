@@ -1,0 +1,219 @@
+/**
+ * Interface text in French (default) and English.
+ *
+ * Fixed text only: it never contains numbers about the saver's money. Those always come from
+ * the calculator. Wording rule (same as the backend): no verdict, no promise.
+ */
+
+import type { Category, ChatErrorCode, Language, OutcomeLabel, Profile } from "./types";
+
+export interface Messages {
+  readonly tagline: string;
+  readonly languageSwitch: string;
+  readonly newConversation: string;
+  readonly banner: string;
+  readonly chatTitle: string;
+  readonly placeholder: string;
+  readonly send: string;
+  readonly sending: string;
+  readonly you: string;
+  readonly assistant: string;
+  readonly suggestions: readonly string[];
+  readonly intro: string;
+  readonly howTitle: string;
+  readonly howSteps: readonly string[];
+  readonly steps: Readonly<Record<string, string>>;
+  readonly errors: Readonly<Record<ChatErrorCode, string>>;
+  readonly resultsTitle: string;
+  readonly profiles: Readonly<Record<Profile, string>>;
+  readonly profileHints: Readonly<Record<Profile, string>>;
+  readonly categories: Readonly<Record<Category, string>>;
+  readonly emergency: string;
+  readonly equityExposure: string;
+  readonly allocationCaption: string;
+  readonly outcomesTitle: string;
+  readonly outcomesIntro: (windows: number, months: number, from: string, to: string) => string;
+  readonly outcomeLabels: Readonly<Record<OutcomeLabel, string>>;
+  readonly startAmount: string;
+  readonly finalValue: string;
+  readonly gain: string;
+  readonly returnRate: string;
+  readonly noSimulation: string;
+  readonly sampleBadge: string;
+  readonly sampleExplain: string;
+  readonly sourcesTitle: string;
+  readonly page: string;
+  readonly tableCaption: string;
+  readonly plan: string;
+}
+
+const STEP_KEYS = [
+  "intake",
+  "ask",
+  "give_up",
+  "calculate",
+  "cautious_agent",
+  "growth_agent",
+  "moderator_summary",
+  "safety_check",
+  "finalize",
+  "safe_answer",
+] as const;
+
+function steps(labels: readonly string[]): Record<string, string> {
+  return Object.fromEntries(STEP_KEYS.map((key, i) => [key, labels[i]]));
+}
+
+const FR: Messages = {
+  tagline: "Comprendre deux façons de placer son épargne en Tunisie",
+  languageSwitch: "English",
+  newConversation: "Nouvelle conversation",
+  banner: "Estimation éducative, pas un conseil. Invesit ne manipule jamais votre argent.",
+  chatTitle: "Conversation",
+  placeholder: "Par exemple : « J'ai 1 000 TND »",
+  send: "Envoyer",
+  sending: "Envoi…",
+  you: "Vous",
+  assistant: "Invesit",
+  suggestions: ["J'ai 1 000 TND", "J'ai 5 000 TND à placer pour 3 ans"],
+  intro:
+    "Bonjour. Dites-moi combien vous souhaitez placer. Je vous poserai ensuite quelques questions " +
+    "(durée, épargne de précaution, tolérance au risque).",
+  howTitle: "Comment ça marche",
+  howSteps: [
+    "Vous répondez à quelques questions.",
+    "Un calculateur sans IA construit deux plans, Prudent et Croissance, et les teste sur l'historique.",
+    "Deux agents IA discutent des plans ; un contrôle vérifie que chaque chiffre vient du calculateur.",
+  ],
+  steps: steps([
+    "Lecture de vos réponses",
+    "Réponse reçue",
+    "Arrêt des questions",
+    "Calculateur : plans et simulations",
+    "Point de vue prudent",
+    "Point de vue croissance",
+    "Synthèse du modérateur",
+    "Contrôle de sécurité",
+    "Réponse prête",
+    "Réponse prête (modèle neutre)",
+  ]),
+  errors: {
+    conflict: "La réponse précédente est encore en cours. Patientez un instant.",
+    too_large: "Message trop long.",
+    invalid_request: "Ce message n'a pas pu être lu. Essayez une phrase plus simple.",
+    rate_limited: "Trop de messages d'un coup. Attendez une minute.",
+    internal_error: "Une erreur est survenue de notre côté. Réessayez.",
+    network: "Le serveur Invesit est injoignable. Vérifiez votre connexion ou qu'il est démarré.",
+    bad_response: "Réponse inattendue du serveur. Réessayez.",
+    aborted: "Envoi annulé.",
+  },
+  resultsTitle: "Vos deux plans",
+  profiles: { cautious: "Prudent", growth: "Croissance" },
+  profileHints: {
+    cautious: "Plus de stabilité, moins d'actions",
+    growth: "Plus d'actions, plus de variations",
+  },
+  categories: {
+    bond_sicav: "SICAV obligataire",
+    national_bond: "Emprunt obligataire national",
+    mixed_sicav: "SICAV mixte",
+    equity_sicav: "SICAV actions",
+  },
+  emergency: "épargne de précaution",
+  equityExposure: "Exposition aux actions",
+  allocationCaption: "Répartition, du plus stable au plus risqué",
+  outcomesTitle: "Ce qu'aurait donné le passé",
+  outcomesIntro: (w, m, from, to) =>
+    `${w} périodes historiques de ${m} mois (fin entre le ${from} et le ${to}). ` +
+    "Mauvais, moyen et bon scénario = 10e, 50e et 90e centiles.",
+  outcomeLabels: { bad: "Mauvais", average: "Moyen", good: "Bon" },
+  startAmount: "Montant de départ",
+  finalValue: "Valeur finale",
+  gain: "Gain",
+  returnRate: "Rendement",
+  noSimulation: "Pas de simulation pour cet horizon : l'historique disponible est trop court.",
+  sampleBadge: "Données d'exemple",
+  sampleExplain: "Ces fonds sont fictifs (SAMPLE) : les chiffres illustrent la méthode, pas le marché réel.",
+  sourcesTitle: "Sources citées",
+  page: "p.",
+  tableCaption: "Valeurs des scénarios par plan",
+  plan: "Plan",
+};
+
+const EN: Messages = {
+  tagline: "Understand two ways to invest your savings in Tunisia",
+  languageSwitch: "Français",
+  newConversation: "New conversation",
+  banner: "Educational estimate, not advice. Invesit never handles your money.",
+  chatTitle: "Conversation",
+  placeholder: "For example: “I have 1,000 TND”",
+  send: "Send",
+  sending: "Sending…",
+  you: "You",
+  assistant: "Invesit",
+  suggestions: ["I have 1000 TND", "I have 5000 TND to invest for 3 years"],
+  intro:
+    "Hello. Tell me how much you would like to invest. I will then ask a few questions " +
+    "(horizon, emergency savings, risk tolerance).",
+  howTitle: "How it works",
+  howSteps: [
+    "You answer a few questions.",
+    "A calculator with no AI builds two plans, Cautious and Growth, and tests them on past data.",
+    "Two AI agents discuss the plans; a check makes sure every number comes from the calculator.",
+  ],
+  steps: steps([
+    "Reading your answers",
+    "Answer received",
+    "Stopping the questions",
+    "Calculator: plans and simulations",
+    "Cautious view",
+    "Growth view",
+    "Moderator summary",
+    "Safety check",
+    "Answer ready",
+    "Answer ready (neutral template)",
+  ]),
+  errors: {
+    conflict: "The previous answer is still running. Please wait a moment.",
+    too_large: "Message too long.",
+    invalid_request: "This message could not be read. Try a simpler sentence.",
+    rate_limited: "Too many messages at once. Wait a minute.",
+    internal_error: "Something went wrong on our side. Please try again.",
+    network: "The Invesit server cannot be reached. Check your connection or that it is running.",
+    bad_response: "Unexpected server response. Please try again.",
+    aborted: "Sending cancelled.",
+  },
+  resultsTitle: "Your two plans",
+  profiles: { cautious: "Cautious", growth: "Growth" },
+  profileHints: {
+    cautious: "More stability, fewer shares",
+    growth: "More shares, more ups and downs",
+  },
+  categories: {
+    bond_sicav: "Bond SICAV",
+    national_bond: "National bond loan",
+    mixed_sicav: "Mixed SICAV",
+    equity_sicav: "Equity SICAV",
+  },
+  emergency: "emergency savings",
+  equityExposure: "Equity exposure",
+  allocationCaption: "Split, from most stable to riskiest",
+  outcomesTitle: "What the past would have given",
+  outcomesIntro: (w, m, from, to) =>
+    `${w} historical ${m}-month periods (ending between ${from} and ${to}). ` +
+    "Bad, average and good = 10th, 50th and 90th percentiles.",
+  outcomeLabels: { bad: "Bad", average: "Average", good: "Good" },
+  startAmount: "Starting amount",
+  finalValue: "Final value",
+  gain: "Gain",
+  returnRate: "Return",
+  noSimulation: "No simulation for this horizon: the available history is too short.",
+  sampleBadge: "Sample data",
+  sampleExplain: "These funds are synthetic (SAMPLE): the numbers show the method, not the real market.",
+  sourcesTitle: "Cited sources",
+  page: "p.",
+  tableCaption: "Scenario values by plan",
+  plan: "Plan",
+};
+
+export const MESSAGES: Readonly<Record<Language, Messages>> = { fr: FR, en: EN };
