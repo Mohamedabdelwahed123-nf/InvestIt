@@ -32,11 +32,28 @@ cp .env.example .env        # fill in passwords; never commit .env
 make install                # uv sync
 make lint                   # ruff check + format check
 make test                   # pytest with coverage
-make up                     # Postgres 16 + pgvector and Langfuse via Docker Compose
+make up                     # Postgres 16 + pgvector and Langfuse (http://localhost:3001)
 ```
 
-Status: backend under construction.
-The frontend (Next.js) comes last.
+Status: backend complete (Days 1–10); website (Next.js) working against the demo API.
+
+## Website / Site web
+FR — Un chat en français (anglais en un clic) : il pose les questions, puis affiche les deux plans,
+le graphique mauvais / moyen / bon scénario, les sources citées et, toujours en dernier,
+l'avertissement. Le site ne calcule aucun chiffre : il met seulement en forme ceux du calculateur.
+
+EN — A chat in French (English one click away): it asks the questions, then shows both plans, the
+bad / average / good chart, the cited sources and, always last, the disclaimer. The website never
+computes a number; it only formats the calculator's.
+
+```bash
+make api-demo            # terminal 1: backend on :8000, no Docker, no API key
+make web                 # terminal 2: http://localhost:3000
+make web-test            # lint, types, unit/component tests with coverage
+make web-e2e             # full conversation in Chromium (desktop + mobile)
+make web-demo            # records a demo video: frontend/demo-output/invesit-demo.webm
+```
+Details: `frontend/README.md`.
 
 ## Calculator MCP server / Serveur MCP du calculateur
 The calculator (no AI) is exposed as an [MCP](https://modelcontextprotocol.io) server with four
@@ -170,7 +187,7 @@ Latest results and metrics (invented numbers, promises, verdicts, questions): `d
 ```
 backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ (rules + LLM judge) · api/ (FastAPI)
            data/ · rag/ · db/ · evals/ · tests/ (unit, integration, evals/scenarios/*.yaml)
-frontend/  Next.js — next step (chat streaming from /chat, the two plans, bad/average/good chart)
+frontend/  Next.js — chat streaming from /chat, the two plans, bad/average/good chart (fr/en)
 ```
 
 License: see `LICENSE`.

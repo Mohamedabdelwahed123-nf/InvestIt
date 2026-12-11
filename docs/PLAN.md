@@ -267,11 +267,28 @@ docker-compose.yml
   - The CMF loader drops repeated (fund, day) rows, refuses conflicting NAVs and reports PDF or
     database errors in one line.
 
-## Next: frontend
-The backend plan (Days 1–10) is complete. Next is the Next.js frontend: a chat that streams from
-`POST /chat` (SSE `progress` / `question` / `answer` / `error`), the two plans, and the bad /
-average / good chart from `simulations`. It must show `data_sources` (SAMPLE label), the cited
-`sources` and the disclaimer. Then come the demo video and the README polish.
+## Frontend (`frontend/`, Next.js 16, App Router)
+- One page, French by default (English toggle, remembered in localStorage). Light "savings
+  ledger" design: Fraunces + IBM Plex Sans, design tokens in `src/app/globals.css`.
+- `lib/api.ts`: `POST /chat` with `fetch` (EventSource cannot POST), SSE parsed with
+  `eventsource-parser`; every payload is shape-checked; HTTP 409/413/422/429/500, network
+  failures, aborts and broken streams become stable error codes shown as readable messages.
+- `hooks/useChat.ts`: pure reducer; session id `web-<uuid>` created on the first send (never
+  during render), kept in memory only.
+- Results: two plan cards (split bar + amounts; emergency reserve textured), a range-dot chart of
+  the bad / average / good final values with the starting amount, a table repeating every value,
+  the SAMPLE badge, cited sources and the disclaimer last. Numbers are formatted from the
+  calculator's decimal strings (`lib/format.ts`); floats only position chart marks.
+- Tests: Vitest + Testing Library (coverage ≥ 80% enforced), Playwright E2E against the backend
+  in demo mode (desktop + mobile). CI jobs `frontend` and `e2e`.
+
+- Demo recording: `make web-demo` (Playwright video, `frontend/demo/`, not part of the E2E suite).
+- Local ports: website 3000, API 8000, self-hosted Langfuse 3001, Postgres 5432.
+
+## Next
+Everything that does not need an owner decision is built. Waiting on the owner (see
+`docs/PROGRESS.md`, Day 11): LLM provider, then live evals and a re-recorded demo with it; judge
+on/off; server-issued session ids and hosting before going public.
 
 ## Phases
 | Day | Phase | Done when |
@@ -286,7 +303,8 @@ average / good chart from `simulations`. It must show `data_sources` (SAMPLE lab
 | 8 | FastAPI: /chat SSE, funds, stats, health, checkpointer | full flow via API |
 | 9 | Real data: CMF parser, 2nd-source check, RAG with citations | ingestion + retrieval tested |
 | 10 | LLM judge, 30-scenario evals, hardening, docs | evals report, CI green |
-| 11+ | Frontend (Next.js chat + charts), demo | — |
+| 11 | Frontend (Next.js chat + charts), Windows line endings, demo recording | unit + E2E green, CI jobs |
+| 12+ | Owner decisions, live evals, final demo video | — |
 
 ## Risks
 - HIGH — CMF data is in PDFs: start with labelled sample data, real parser on Day 9.
