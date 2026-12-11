@@ -1,0 +1,99 @@
+/* Design tokens. Direction: an editorial "savings ledger": warm paper, ink, one deep green
+   accent; serif display (Fraunces) over a sober sans (IBM Plex Sans). Light theme only for now.
+   Chart colours were checked with the dataviz validator against --paper:
+   plan pair #1f6fd1 / #e0622a passes CVD + contrast; category ramp passes ordinal checks. */
+
+:root {
+  color-scheme: light;
+
+  --paper: #fbf8f2;
+  --paper-2: #f2ece1;
+  --card: #fffdf9;
+  --ink: #1d1b18;
+  --ink-2: #5d574e;
+  --ink-3: #8a8275;
+  --rule: #e6ddcd;
+  --rule-strong: #cfc3ae;
+
+  --accent: #1d5c4b;
+  --accent-strong: #123f34;
+  --glow: rgb(29 92 75 / 0.1);
+  --focus: #1f6fd1;
+
+  --plan-cautious: #1f6fd1;
+  --plan-growth: #e0622a;
+  --cat-1: #7ab5a0;
+  --cat-2: #46947b;
+  --cat-3: #277059;
+  --cat-4: #123f34;
+
+  --warn-bg: #fdf0cf;
+  --warn-ink: #8a5a00;
+  --danger: #b4342d;
+  --danger-bg: #fbe5e2;
+
+  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+  --font-text: var(--font-plex), "Segoe UI", system-ui, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: clamp(0.95rem, 0.92rem + 0.15vw, 1rem);
+  --text-xl: clamp(1.2rem, 1.1rem + 0.4vw, 1.4rem);
+  --text-2xl: clamp(1.6rem, 1.3rem + 1.2vw, 2.25rem);
+  --text-3xl: clamp(2.2rem, 1.6rem + 2.4vw, 3.4rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 4rem;
+  --gutter: clamp(1rem, 4vw, 3.5rem);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
+
+  --shadow-card: 0 1px 0 rgb(29 27 24 / 0.04), 0 12px 32px -18px rgb(29 27 24 / 0.25);
+  --shadow-lift: 0 2px 0 rgb(29 27 24 / 0.05), 0 22px 40px -20px rgb(29 27 24 / 0.35);
+
+  --duration-fast: 150ms;
+  --duration-normal: 260ms;
+  --duration-slow: 480ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(224 98 42 / 0.07), transparent 70%),
+    radial-gradient(50rem 30rem at -10% 10%, rgb(29 92 75 / 0.08), transparent 70%),
+    var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--glow);
+}

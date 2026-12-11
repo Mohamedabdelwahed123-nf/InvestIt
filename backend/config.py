@@ -83,7 +83,8 @@ class Settings(BaseSettings):
     )
     rag_top_k: int = Field(default=4, ge=1, le=20, description="Passages per retrieve call.")
 
-    langfuse_host: str = "http://localhost:3000"
+    # Self-hosted Langfuse is published on 3001: the website (Next.js) uses 3000.
+    langfuse_host: str = "http://localhost:3001"
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
 
