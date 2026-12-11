@@ -72,7 +72,8 @@ export function OutcomeChart({ simulations, startAmount, language }: OutcomeChar
         <svg
           viewBox={`0 0 ${WIDTH} ${height}`}
           className={styles.chart}
-          role="img"
+          // "group", not "img": an img role hides the focusable outcome marks from screen readers.
+          role="group"
           aria-label={t.outcomesTitle}
           onMouseLeave={() => setHovered(null)}
         >

@@ -37,6 +37,19 @@ describe("chatReducer", () => {
     expect(done.busy).toBe(false);
   });
 
+  it("clears the previous results when a new turn starts", () => {
+    const busy = chatReducer(INITIAL_STATE, { type: "sent", text: "x" });
+    const answered = chatReducer(busy, {
+      type: "finished",
+      result: { kind: "answer", answer: ANSWER_FIXTURE },
+    });
+    expect(answered.answer).toBe(ANSWER_FIXTURE);
+
+    const next = chatReducer(answered, { type: "sent", text: "change to 5000 TND" });
+    expect(next.answer).toBeNull();
+    expect(answered.answer).toBe(ANSWER_FIXTURE); // the previous state is untouched
+  });
+
   it("keeps the error code", () => {
     const busy = chatReducer(INITIAL_STATE, { type: "sent", text: "x" });
     const done = chatReducer(busy, { type: "finished", result: { kind: "error", code: "network" } });

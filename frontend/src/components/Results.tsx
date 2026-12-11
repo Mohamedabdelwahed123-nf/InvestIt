@@ -59,8 +59,8 @@ export function Results({ answer, language }: ResultsProps) {
         <section aria-labelledby="sources-title" className={styles.sources}>
           <h3 id="sources-title">{t.sourcesTitle}</h3>
           <ul>
-            {answer.sources.map((s) => (
-              <li key={`${s.document}-${s.page}`}>
+            {answer.sources.map((s, i) => (
+              <li key={`${s.document}-${s.page}-${i}`}>
                 {s.document}, {t.page} {s.page}
               </li>
             ))}

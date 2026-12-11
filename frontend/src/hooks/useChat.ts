@@ -67,7 +67,14 @@ function finish(state: ChatState, result: TurnResult): ChatState {
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case "sent":
-      return { ...withEntry(state, "user", action.text), busy: true, steps: [], error: null };
+      // A new turn makes the last results stale (the saver may be changing the amount).
+      return {
+        ...withEntry(state, "user", action.text),
+        busy: true,
+        steps: [],
+        error: null,
+        answer: null,
+      };
     case "progress":
       return state.busy ? { ...state, steps: [...state.steps, action.node] } : state;
     case "finished":
