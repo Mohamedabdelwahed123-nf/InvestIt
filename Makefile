@@ -1,4 +1,4 @@
-.PHONY: install lint format test up down migrate load-sample mcp chat api api-demo parse-cmf crosscheck ingest evals evals-live
+.PHONY: install lint format test up down migrate load-sample mcp chat api api-demo parse-cmf crosscheck ingest evals evals-live web web-test web-e2e web-demo
 
 install:
 	uv sync
@@ -37,6 +37,18 @@ api:
 
 api-demo:
 	CHECKPOINTER=memory API_DATA=sample uv run uvicorn backend.api.main:app --reload
+
+web:
+	cd frontend && npm install && npm run dev
+
+web-test:
+	cd frontend && npm run lint && npm run typecheck && npm run coverage
+
+web-e2e:
+	cd frontend && npm run e2e
+
+web-demo:
+	cd frontend && npm run demo
 
 parse-cmf:
 	uv run python -m backend.data.cmf_parser $(ARGS)
