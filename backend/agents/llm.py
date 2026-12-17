@@ -54,6 +54,17 @@ def _provider_class(provider: str) -> type[BaseChatModel]:
     return getattr(module, class_name)
 
 
+def _ollama_options(settings: Settings) -> dict[str, object]:
+    """Local server, thinking off by default, a bounded context and a generous timeout."""
+    return {
+        "base_url": settings.ollama_base_url,
+        "reasoning": settings.llm_reasoning,
+        "num_ctx": settings.llm_num_ctx,
+        "keep_alive": "30m",
+        "client_kwargs": {"timeout": settings.llm_timeout_seconds},
+    }
+
+
 def make_llm(role: Role = "strong", settings: Settings | None = None) -> BaseChatModel:
     """Chat model for `role` ("strong" = moderator, "cheap" = debaters, "judge" = safety)."""
     settings = settings or get_settings()
@@ -66,6 +77,8 @@ def make_llm(role: Role = "strong", settings: Settings | None = None) -> BaseCha
     if not model:
         raise LLMConfigError(f"LLM_MODEL must be set when LLM_PROVIDER={provider}")
     kwargs: dict[str, object] = {"model": model, "temperature": 0}
+    if provider == "ollama":
+        kwargs |= _ollama_options(settings)
     if settings.llm_api_key is not None:
         kwargs["api_key"] = settings.llm_api_key.get_secret_value()
     elif provider not in KEYLESS_PROVIDERS:
