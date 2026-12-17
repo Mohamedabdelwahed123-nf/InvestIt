@@ -4,8 +4,11 @@ from backend import dev
 
 
 def test_pick_model_prefers_the_first_installed() -> None:
-    assert dev.pick_model(["nomic-embed-text:latest", "qwen3:8b", "qwen3:4b"]) == "qwen3:4b"
+    installed = ["nomic-embed-text:latest", "qwen3:8b", "qwen3:4b-instruct"]
+    assert dev.pick_model(installed) == "qwen3:4b-instruct"
     assert dev.pick_model(["qwen3:8b"]) == "qwen3:8b"
+    # the plain qwen3:4b build thinks out loud even with thinking off: never picked
+    assert dev.pick_model(["qwen3:4b"]) is None
     assert dev.pick_model(["llama3:8b"]) is None
     assert dev.pick_model([]) is None
 
@@ -32,7 +35,7 @@ def test_defaults_fall_back_to_offline_reader_without_a_model() -> None:
 
 
 def test_owner_settings_are_never_overridden() -> None:
-    env = dev.local_defaults(installed=["qwen3:4b"], taken={"LLM_PROVIDER", "API_DATA"})
+    env = dev.local_defaults(installed=["qwen3:8b"], taken={"LLM_PROVIDER", "API_DATA"})
     assert "LLM_PROVIDER" not in env
     assert "API_DATA" not in env
     assert env["CHECKPOINTER"] == "memory"

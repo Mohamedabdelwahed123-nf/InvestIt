@@ -16,8 +16,9 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# Fastest first: qwen3:4b fits a 4 GB graphics card; qwen3:8b writes a little better but slower.
-PREFERRED_MODELS = ("qwen3:4b", "qwen3:8b", "qwen3:14b")
+# Fastest first: the 4B instruct build fits a 4 GB graphics card; qwen3:8b is slower. The plain
+# `qwen3:4b` build is left out on purpose: it keeps thinking out loud even with thinking off.
+PREFERRED_MODELS = ("qwen3:4b-instruct", "qwen3:8b", "qwen3:14b")
 API_PORT = 8000
 WEB_PORT = 3000
 
