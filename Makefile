@@ -1,4 +1,7 @@
-.PHONY: install lint format test up down migrate load-sample mcp chat api api-demo parse-cmf crosscheck ingest evals evals-live web web-test web-e2e web-demo
+.PHONY: dev install lint format test up down migrate load-sample mcp chat api api-demo parse-cmf crosscheck ingest evals evals-live web web-test web-e2e web-demo
+
+dev:
+	uv run python -m backend.dev
 
 install:
 	uv sync
