@@ -53,7 +53,7 @@
 
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-lg: 18px;
+  --radius-lg: 28px;
 
   --shadow-card: 0 1px 0 rgb(29 27 24 / 0.04), 0 12px 32px -18px rgb(29 27 24 / 0.25);
   --shadow-lift: 0 2px 0 rgb(29 27 24 / 0.05), 0 22px 40px -20px rgb(29 27 24 / 0.35);
@@ -74,14 +74,16 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  background: var(--paper);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
 
 body {
   min-height: 100dvh;
-  background:
-    radial-gradient(60rem 30rem at 85% -10%, rgb(224 98 42 / 0.07), transparent 70%),
-    radial-gradient(50rem 30rem at -10% 10%, rgb(29 92 75 / 0.08), transparent 70%),
-    var(--paper);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-text);
   font-size: var(--text-base);

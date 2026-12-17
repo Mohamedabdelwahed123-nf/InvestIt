@@ -5,7 +5,23 @@
  * the calculator. Wording rule (same as the backend): no verdict, no promise.
  */
 
+import type { NodeKey } from "./route";
 import type { Category, ChatErrorCode, Language, OutcomeLabel, Profile } from "./types";
+
+export interface RouteStep {
+  readonly title: string;
+  readonly body: string;
+}
+
+export interface RouteText {
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly intro: string;
+  readonly diagram: string;
+  readonly step: string;
+  readonly nodes: Readonly<Record<NodeKey, string>>;
+  readonly steps: readonly RouteStep[];
+}
 
 export interface Messages {
   readonly tagline: string;
@@ -22,6 +38,8 @@ export interface Messages {
   readonly intro: string;
   readonly howTitle: string;
   readonly howSteps: readonly string[];
+  readonly howMore: string;
+  readonly route: RouteText;
   readonly steps: Readonly<Record<string, string>>;
   readonly errors: Readonly<Record<ChatErrorCode, string>>;
   readonly resultsTitle: string;
@@ -85,6 +103,48 @@ const FR: Messages = {
     "Un calculateur sans IA construit deux plans, Prudent et Croissance, et les teste sur l'historique.",
     "Deux agents IA discutent des plans ; un contrôle vérifie que chaque chiffre vient du calculateur.",
   ],
+  howMore: "Voir le trajet complet",
+  route: {
+    eyebrow: "Le trajet",
+    title: "Du message aux deux plans",
+    intro: "Ce qui se passe entre votre message et la réponse, dans l'ordre. Faites défiler.",
+    diagram:
+      "Schéma : vos réponses vont au calculateur, qui produit deux plans, Prudent et Croissance ; " +
+      "chacun est testé sur le passé, puis deux agents débattent avant un contrôle final.",
+    step: "Étape",
+    nodes: {
+      you: "Vous",
+      calc: "Calculateur",
+      cautious: "Prudent",
+      growth: "Croissance",
+      pastCautious: "Passé",
+      pastGrowth: "Passé",
+      debate: "Débat",
+      check: "Contrôle",
+    },
+    steps: [
+      {
+        title: "Vos réponses",
+        body: "Un montant, une durée, votre épargne de précaution et votre tolérance au risque. Rien d'autre.",
+      },
+      {
+        title: "Deux plans, sans IA",
+        body: "Un calculateur à règles fixes répartit le montant en deux plans, Prudent et Croissance, calculés au millime près.",
+      },
+      {
+        title: "L'épreuve du passé",
+        body: "Chaque plan est rejoué sur les périodes historiques : mauvais, moyen et bon scénario. Croissance s'écarte davantage.",
+      },
+      {
+        title: "Deux agents débattent",
+        body: "L'un défend la prudence, l'autre la croissance ; un modérateur résume le compromis, sans trancher pour vous.",
+      },
+      {
+        title: "Le contrôle",
+        body: "Chaque chiffre doit venir du calculateur et aucune promesse n'est permise. La réponse finit par un avertissement.",
+      },
+    ],
+  },
   steps: steps([
     "Lecture de vos réponses",
     "Réponse reçue",
@@ -161,6 +221,48 @@ const EN: Messages = {
     "A calculator with no AI builds two plans, Cautious and Growth, and tests them on past data.",
     "Two AI agents discuss the plans; a check makes sure every number comes from the calculator.",
   ],
+  howMore: "See the full path",
+  route: {
+    eyebrow: "The path",
+    title: "From your message to two plans",
+    intro: "What happens between your message and the answer, in order. Scroll on.",
+    diagram:
+      "Diagram: your answers go to the calculator, which makes two plans, Cautious and Growth; " +
+      "each is tested on past data, then two agents debate before a final check.",
+    step: "Step",
+    nodes: {
+      you: "You",
+      calc: "Calculator",
+      cautious: "Cautious",
+      growth: "Growth",
+      pastCautious: "Past",
+      pastGrowth: "Past",
+      debate: "Debate",
+      check: "Check",
+    },
+    steps: [
+      {
+        title: "Your answers",
+        body: "An amount, a horizon, your emergency savings and your risk tolerance. Nothing else.",
+      },
+      {
+        title: "Two plans, no AI",
+        body: "A fixed-rule calculator splits the amount into two plans, Cautious and Growth, exact to the millime.",
+      },
+      {
+        title: "The test of the past",
+        body: "Each plan is replayed over historical periods: bad, average and good scenario. Growth spreads wider.",
+      },
+      {
+        title: "Two agents debate",
+        body: "One argues for caution, the other for growth; a moderator sums up the trade-off without deciding for you.",
+      },
+      {
+        title: "The check",
+        body: "Every number must come from the calculator and no promise is allowed. The answer ends with a disclaimer.",
+      },
+    ],
+  },
   steps: steps([
     "Reading your answers",
     "Answer received",

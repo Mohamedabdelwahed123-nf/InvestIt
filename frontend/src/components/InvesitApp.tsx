@@ -9,6 +9,7 @@ import { MESSAGES } from "@/lib/i18n";
 import { ChatPanel } from "./ChatPanel";
 import styles from "./chat.module.css";
 import { Results } from "./Results";
+import { RouteStory } from "./RouteStory";
 
 interface InvesitAppProps {
   readonly apiUrl: string;
@@ -67,10 +68,15 @@ export function InvesitApp({ apiUrl, fetchImpl }: InvesitAppProps) {
                   <li key={step}>{step}</li>
                 ))}
               </ol>
+              <a className={styles.howMore} href="#route">
+                {t.howMore} <span aria-hidden="true">↓</span>
+              </a>
             </section>
           )}
         </div>
       </main>
+
+      <RouteStory language={language} />
     </div>
   );
 }
