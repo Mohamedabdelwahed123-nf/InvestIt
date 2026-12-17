@@ -587,3 +587,49 @@
    and the `--upload` of the eval dataset.
 7. Earlier open items still stand: LLM provider, embedding provider, second NAV source and
    threshold, real CMF bulletins and prospectuses, branch protection on `main`.
+
+## Day 11 — Website, line endings, demo recording (2026-12-07 → 2026-12-11)
+
+### What was done
+- **Windows line endings:** `test_sample_generator_is_deterministic` failed on Windows checkouts
+  (`core.autocrlf=true` turned the sample CSVs into CRLF). Added `.gitattributes`
+  (`* text=auto eol=lf`, binaries marked). The repository content did not change.
+- **Website** in `frontend/` (Next.js 16, App Router, TypeScript), French by default with an
+  English toggle:
+  - Chat over `POST /chat` (SSE read from `fetch`, `eventsource-parser`), live progress per graph
+    node, questions as bubbles, readable errors (busy session, too long, rate limit, server down,
+    broken stream).
+  - Results: two plan cards, bad / average / good range chart with the starting amount, a table
+    of every value, SAMPLE badge, cited sources, disclaimer always last; a message when the
+    horizon has no simulation.
+  - No number is computed in the browser: calculator decimal strings are formatted exactly.
+  - Payloads are shape-checked; session id `web-<uuid>` (128 random bits) created on the first
+    message, memory only.
+  - Chart colours validated (colour-blind separation and contrast) against the page background.
+- **Tooling:** `make web`, `make web-test`, `make web-e2e`; CI jobs `frontend` (lint, types,
+  coverage ≥ 80%, build) and `e2e` (Playwright against `make api-demo`-style backend).
+- **Port clash fixed** (noted on Day 8): the self-hosted Langfuse now listens on
+  `http://localhost:3001` (compose port, `NEXTAUTH_URL`, `.env.example` and the `LANGFUSE_HOST`
+  default); the website keeps 3000, which is what `CORS_ORIGINS` allows by default.
+- **Demo recording:** `make web-demo` plays one French conversation (5,000 DT over 2 years,
+  SAMPLE data, offline keyword reader) and saves `frontend/demo-output/invesit-demo.webm`
+  (1280×800, git-ignored). No voice-over.
+
+### Test results
+- Backend: 566 passed, 17 skipped (no database), including the line-endings test on Windows.
+  Ruff clean.
+- Frontend: lint 0 errors, `tsc` clean, **46 tests**, coverage 97% lines / 88% branches, build OK.
+- E2E: **4/4** (full conversation and language switch, desktop and mobile Chromium).
+- Not run: the website with a real LLM (no provider chosen yet); Safari/Firefox.
+
+### Decisions for the owner
+1. **Session ids:** the browser now sends unguessable ids, but the server still accepts any id.
+   Have the server issue them (or require ≥ 32 random characters) before going public.
+2. **Hosting:** none set up. The site needs `NEXT_PUBLIC_API_URL` at build time and the backend
+   needs the site's origin in `CORS_ORIGINS`; check that the proxy does not buffer SSE.
+3. Dark mode: not done (light theme only). Add it if wanted.
+4. **Demo video:** the recording uses the offline keyword reader instead of an LLM, so its
+   explanation text is not what a real model would write. Re-record with the chosen provider
+   (and add a voice-over) before publishing it.
+5. Still open from Day 10: LLM provider (then live evals), judge on/off, embedding provider,
+   second NAV source, real CMF bulletins and prospectuses, branch protection on `main`.
