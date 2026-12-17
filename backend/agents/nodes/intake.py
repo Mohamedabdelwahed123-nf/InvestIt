@@ -74,7 +74,8 @@ def _merge(state: InvesitState, ext: IntakeExtraction) -> dict[str, Any]:
 
 async def intake(state: InvesitState, *, llm: BaseChatModel) -> dict[str, Any]:
     """Extract the four intake fields from the whole conversation."""
-    extractor = llm.with_structured_output(IntakeExtraction)
+    # Tool calling: local models fill every field far more reliably than in JSON-schema mode.
+    extractor = llm.with_structured_output(IntakeExtraction, method="function_calling")
     prompt = [SystemMessage(load_prompt("intake_system")), *state.get("messages", [])]
     raw = await extractor.ainvoke(prompt)
     extraction = raw if isinstance(raw, IntakeExtraction) else IntakeExtraction.model_validate(raw)

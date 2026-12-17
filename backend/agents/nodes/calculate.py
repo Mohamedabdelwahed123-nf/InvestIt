@@ -9,9 +9,9 @@ from typing import Any
 
 from langchain_core.messages import AIMessage
 
+from backend.agents.disclaimer import disclaimer_for
 from backend.agents.state import InvesitState
 from backend.agents.tools import CalculatorToolError, ToolsProvider, call_tool
-from backend.calculator.schemas import DISCLAIMER
 
 FAILED = {
     "en": "Sorry, the calculator could not build plans for these answers: {reason}",
@@ -55,5 +55,5 @@ async def calculate(state: InvesitState, *, tools: ToolsProvider) -> dict[str, A
         "sims": _by_profile(sims["simulations"]) if sims else None,
         "calc_error": error,
         "data_sources": sims["data_sources"] if sims else [],
-        "disclaimer": plans.get("disclaimer", DISCLAIMER),
+        "disclaimer": disclaimer_for(state.get("language")),
     }

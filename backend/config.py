@@ -42,6 +42,25 @@ class Settings(BaseSettings):
     llm_model_cheap: str = Field(default="", description="Cheap model (debaters).")
     llm_api_key: SecretStr | None = None
 
+    # --- Local models through Ollama (free, no key) ---
+    ollama_base_url: str = Field(
+        default="http://localhost:11434", description="Ollama server for chat and embeddings."
+    )
+    llm_reasoning: bool = Field(
+        default=False,
+        description="Let thinking models (qwen3, deepseek-r1) think before answering. "
+        "Off by default: much faster, and structured output stays clean.",
+    )
+    llm_num_ctx: int = Field(default=8192, ge=2048, description="Ollama context window.")
+    llm_max_tokens: int = Field(
+        default=1024,
+        ge=64,
+        description="Longest reply (stops small models that repeat themselves).",
+    )
+    llm_timeout_seconds: int = Field(
+        default=300, ge=10, description="Ollama request timeout (local models can be slow)."
+    )
+
     # --- Safety (Day 10): LLM judge after the rule-based check ---
     safety_judge: bool = Field(
         default=False,

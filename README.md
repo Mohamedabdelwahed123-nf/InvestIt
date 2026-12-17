@@ -35,7 +35,20 @@ make test                   # pytest with coverage
 make up                     # Postgres 16 + pgvector and Langfuse (http://localhost:3001)
 ```
 
-Status: backend complete (Days 1–10); website (Next.js) working against the demo API.
+### One command, free / Une seule commande, gratuit
+```bash
+ollama pull qwen3:4b-instruct   # once: a free local model (https://ollama.com), ~2.5 GB
+uv run python -m backend.dev   # or: make dev  -> http://localhost:3000
+```
+Starts the API (port 8000) and the website (port 3000) with no Docker and no API key:
+conversations stay in memory and answers come from the local model (`qwen3:4b-instruct`, else
+`qwen3:8b`; not the plain `qwen3:4b`, which thinks out loud and is very slow). Without Ollama the offline keyword reader answers instead. Anything you set in
+`.env` wins over these defaults.
+
+Lance l'API et le site sans Docker ni clé : le modèle local répond (Ollama), sinon le lecteur
+hors ligne. Ce qui est dans `.env` est toujours prioritaire.
+
+Status: backend complete (Days 1–10); website (Day 11); free local AI through Ollama (Day 12).
 
 ## Website / Site web
 FR — Un chat en français (anglais en un clic) : il pose les questions, puis affiche les deux plans,
@@ -105,8 +118,13 @@ the LLM (it understands simple answers like "1000 TND", "2 ans", "oui", "a bit w
 are printed but there is no real debate text.
 
 ### With a real model / Avec un vrai modèle
-1. Install the provider package (only one is needed), e.g. `uv add langchain-anthropic`
-   (or `langchain-openai`, `langchain-mistralai`, `langchain-google-genai`, `langchain-ollama`).
+Free and local (default of `make dev`): `LLM_PROVIDER=ollama`, `LLM_MODEL=qwen3:4b-instruct` (or `qwen3:8b`), no key.
+Thinking is off (`LLM_REASONING=false`) because it is much faster and keeps structured output
+clean; `OLLAMA_BASE_URL`, `LLM_NUM_CTX` and `LLM_TIMEOUT_SECONDS` tune the local server.
+
+1. Cloud providers need their package (only one), e.g. `uv add langchain-anthropic`
+   (or `langchain-openai`, `langchain-mistralai`, `langchain-google-genai`); `langchain-ollama`
+   is already installed.
 2. In `.env` (never commit it):
    ```bash
    LLM_PROVIDER=anthropic          # anthropic | openai | mistral | google | ollama

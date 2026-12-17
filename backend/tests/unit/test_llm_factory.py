@@ -54,9 +54,36 @@ def test_real_provider_gets_model_and_key(fake_provider, provider: str) -> None:
     assert cheap.kwargs["model"] == "small"
 
 
-def test_ollama_needs_no_key(fake_provider) -> None:
-    model = make_llm("strong", settings(llm_provider="ollama", llm_model="llama"))
-    assert model.kwargs == {"model": "llama", "temperature": 0}
+def test_ollama_needs_no_key_and_gets_local_options(fake_provider) -> None:
+    model = make_llm("strong", settings(llm_provider="ollama", llm_model="qwen3:4b"))
+    assert model.kwargs == {
+        "model": "qwen3:4b",
+        "temperature": 0,
+        "base_url": "http://localhost:11434",
+        "reasoning": False,
+        "num_ctx": 8192,
+        "num_predict": 1024,
+        "keep_alive": "30m",
+        "client_kwargs": {"timeout": 300},
+    }
+
+
+def test_ollama_options_come_from_the_settings(fake_provider) -> None:
+    s = settings(
+        llm_provider="ollama",
+        llm_model="m",
+        ollama_base_url="http://gpu-box:11434",
+        llm_reasoning=True,
+        llm_num_ctx=4096,
+        llm_timeout_seconds=60,
+        llm_max_tokens=500,
+    )
+    kwargs = make_llm("strong", s).kwargs
+    assert kwargs["base_url"] == "http://gpu-box:11434"
+    assert kwargs["reasoning"] is True
+    assert kwargs["num_ctx"] == 4096
+    assert kwargs["client_kwargs"] == {"timeout": 60}
+    assert kwargs["num_predict"] == 500
 
 
 def test_missing_model_is_a_clear_error() -> None:

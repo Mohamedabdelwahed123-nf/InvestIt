@@ -87,7 +87,8 @@ async def judge(
     """Ask the judge model about one draft. Raises JudgeError if no usable verdict comes back."""
     prompt = [SystemMessage(judge_prompt()), HumanMessage(judge_input(draft, facts, passages))]
     try:
-        raw = await llm.with_structured_output(JudgeVerdict).ainvoke(prompt)
+        extractor = llm.with_structured_output(JudgeVerdict, method="function_calling")
+        raw = await extractor.ainvoke(prompt)
         verdict = raw if isinstance(raw, JudgeVerdict) else JudgeVerdict.model_validate(raw)
     except ValidationError as exc:
         raise JudgeError("the judge returned a malformed verdict") from exc

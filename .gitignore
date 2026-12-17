@@ -223,3 +223,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# CMF daily NAV workbooks (downloaded by backend.data.cmf_fetch) and the CSVs built from them
+backend/data/raw/cmf_vl/
+backend/data/real/

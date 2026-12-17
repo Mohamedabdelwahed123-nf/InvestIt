@@ -21,11 +21,11 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import BaseTool
 
+from backend.agents.disclaimer import disclaimer_for
 from backend.agents.facts import facts_message, tool_facts
 from backend.agents.nodes.debate import message_text
 from backend.agents.prompts import answers, load_prompt
 from backend.agents.state import PROFILES, InvesitState, Language
-from backend.calculator.schemas import DISCLAIMER
 from backend.safety.llm_judge import JudgeError, judge
 from backend.safety.rules import check, with_disclaimer
 
@@ -162,7 +162,8 @@ def route_after_safety(
 
 
 def _final(state: InvesitState, text: str, name: str) -> dict[str, Any]:
-    answer = with_disclaimer(text, state.get("disclaimer") or DISCLAIMER)
+    disclaimer = state.get("disclaimer") or disclaimer_for(state.get("language"))
+    answer = with_disclaimer(text, disclaimer)
     return {"final_answer": answer, "messages": [AIMessage(answer, name=name)]}
 
 
