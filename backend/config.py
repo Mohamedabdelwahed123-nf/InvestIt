@@ -52,6 +52,11 @@ class Settings(BaseSettings):
         "Off by default: much faster, and structured output stays clean.",
     )
     llm_num_ctx: int = Field(default=8192, ge=2048, description="Ollama context window.")
+    llm_max_tokens: int = Field(
+        default=1024,
+        ge=64,
+        description="Longest reply (stops small models that repeat themselves).",
+    )
     llm_timeout_seconds: int = Field(
         default=300, ge=10, description="Ollama request timeout (local models can be slow)."
     )

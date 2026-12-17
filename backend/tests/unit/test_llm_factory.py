@@ -62,6 +62,7 @@ def test_ollama_needs_no_key_and_gets_local_options(fake_provider) -> None:
         "base_url": "http://localhost:11434",
         "reasoning": False,
         "num_ctx": 8192,
+        "num_predict": 1024,
         "keep_alive": "30m",
         "client_kwargs": {"timeout": 300},
     }
@@ -75,12 +76,14 @@ def test_ollama_options_come_from_the_settings(fake_provider) -> None:
         llm_reasoning=True,
         llm_num_ctx=4096,
         llm_timeout_seconds=60,
+        llm_max_tokens=500,
     )
     kwargs = make_llm("strong", s).kwargs
     assert kwargs["base_url"] == "http://gpu-box:11434"
     assert kwargs["reasoning"] is True
     assert kwargs["num_ctx"] == 4096
     assert kwargs["client_kwargs"] == {"timeout": 60}
+    assert kwargs["num_predict"] == 500
 
 
 def test_missing_model_is_a_clear_error() -> None:

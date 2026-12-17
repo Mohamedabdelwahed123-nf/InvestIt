@@ -60,6 +60,7 @@ def _ollama_options(settings: Settings) -> dict[str, object]:
         "base_url": settings.ollama_base_url,
         "reasoning": settings.llm_reasoning,
         "num_ctx": settings.llm_num_ctx,
+        "num_predict": settings.llm_max_tokens,
         "keep_alive": "30m",
         "client_kwargs": {"timeout": settings.llm_timeout_seconds},
     }
