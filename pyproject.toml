@@ -10,6 +10,7 @@ dependencies = [
     "fastapi>=0.115",
     "langchain-core>=1.0",
     "langchain-mcp-adapters>=0.1",
+    "langchain-ollama>=1.2.0",
     "langgraph>=1.0",
     "langgraph-checkpoint-postgres>=2.0",
     "mcp>=1.30,<2",
