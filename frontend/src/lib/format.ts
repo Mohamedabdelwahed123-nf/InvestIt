@@ -64,6 +64,34 @@ export function formatPercent(value: string, language: Language): string {
   return `${percent}${PERCENT_SUFFIX[language]}`;
 }
 
+/** A change already in percent ("-22.5") with its sign: "-22,5 %". */
+export function formatSignedPercent(value: string, language: Language): string {
+  const percent = format(value, language, {
+    maximumFractionDigits: SHARE_DECIMALS,
+    signDisplay: "exceptZero",
+  });
+  return `${percent}${PERCENT_SUFFIX[language]}`;
+}
+
+function formatDate(iso: string, language: Language, options: Intl.DateTimeFormatOptions): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  // A well-formed but impossible date ("2026-13-45") must not break the page.
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat(LOCALES[language], { ...options, timeZone: "UTC" }).format(date);
+}
+
+/** "2026-12-17" → "17 décembre 2026". */
+export const formatDay = (day: string, language: Language): string =>
+  formatDate(day, language, { day: "numeric", month: "long", year: "numeric" });
+
+/** "2026-07" → "juillet 2026". */
+export const formatPeriod = (period: string, language: Language): string =>
+  formatDate(`${period}-01`, language, { month: "long", year: "numeric" });
+
+/** 12 → "décembre". */
+export const formatMonth = (month: number, language: Language): string =>
+  formatDate(`2000-${String(month).padStart(2, "0")}-01`, language, { month: "long" });
+
 /** Float for chart geometry only. Never display the result. */
 export function toChartNumber(value: string): number {
   assertDecimal(value);

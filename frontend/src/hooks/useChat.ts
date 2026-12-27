@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import { sendChat } from "@/lib/api";
-import type { AnswerPayload, ChatErrorCode, TurnResult } from "@/lib/types";
+import type { AnswerPayload, ArticleLink, ChatErrorCode, TurnResult } from "@/lib/types";
 
 export type EntryKind = "user" | "question" | "answer";
 
@@ -18,6 +18,7 @@ export interface ChatEntry {
   readonly id: number;
   readonly kind: EntryKind;
   readonly text: string;
+  readonly links?: readonly ArticleLink[];
 }
 
 export interface ChatState {
@@ -44,10 +45,15 @@ export const INITIAL_STATE: ChatState = {
   nextId: 1,
 };
 
-function withEntry(state: ChatState, kind: EntryKind, text: string): ChatState {
+function withEntry(
+  state: ChatState,
+  kind: EntryKind,
+  text: string,
+  links?: readonly ArticleLink[],
+): ChatState {
   return {
     ...state,
-    entries: [...state.entries, { id: state.nextId, kind, text }],
+    entries: [...state.entries, { id: state.nextId, kind, text, ...(links && { links }) }],
     nextId: state.nextId + 1,
   };
 }
@@ -57,8 +63,12 @@ function finish(state: ChatState, result: TurnResult): ChatState {
   switch (result.kind) {
     case "question":
       return withEntry(done, "question", result.question.question);
-    case "answer":
-      return { ...withEntry(done, "answer", result.answer.answer), answer: result.answer };
+    case "answer": {
+      const { kind, answer, links } = result.answer;
+      const next = withEntry(done, "answer", answer, links);
+      // A price answer lives in the conversation only: there are no plans to show beside it.
+      return kind === "market" ? next : { ...next, answer: result.answer };
+    }
     case "error":
       return { ...done, error: result.code };
   }

@@ -1,0 +1,59 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, type ReactNode } from "react";
+
+import { MESSAGES } from "@/lib/i18n";
+import type { Language } from "@/lib/types";
+
+import styles from "./chat.module.css";
+
+interface SiteHeaderProps {
+  readonly page: "savings" | "prices";
+  readonly language: Language;
+  readonly onLanguage: (next: Language) => void;
+  /** Extra buttons, before the language switch. */
+  readonly children?: ReactNode;
+}
+
+/** Name, the two sections of the site and the language switch, the same on every page. */
+export function SiteHeader({ page, language, onLanguage, children }: SiteHeaderProps) {
+  const t = MESSAGES[language];
+  const other = language === "fr" ? "en" : "fr";
+  // The prices page has its own title: only the home page uses the name as its heading.
+  const Name = page === "savings" ? "h1" : "p";
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  return (
+    <header className={styles.topbar}>
+      <div className={styles.brand}>
+        <Name className={styles.wordmark}>
+          Inves<span>it</span>
+        </Name>
+        {page === "savings" && <p className={styles.tagline}>{t.tagline}</p>}
+      </div>
+      <nav className={styles.nav} aria-label={t.navLabel}>
+        <Link href="/" aria-current={page === "savings" ? "page" : undefined}>
+          {t.navSavings}
+        </Link>
+        <Link href="/prix" aria-current={page === "prices" ? "page" : undefined}>
+          {t.navPrices}
+        </Link>
+      </nav>
+      <div className={styles.actions}>
+        {children}
+        <button
+          type="button"
+          className={styles.ghost}
+          onClick={() => onLanguage(other)}
+          lang={other}
+        >
+          {t.languageSwitch}
+        </button>
+      </div>
+    </header>
+  );
+}

@@ -50,6 +50,7 @@ function simulation(profile: Simulation["profile"], values: [string, string, str
 }
 
 export const ANSWER_FIXTURE: AnswerPayload = {
+  kind: "plans",
   answer: "Both plans keep most of the money in bond SICAVs.\n\nEstimate based on past data, not advice.",
   language: "en",
   plans: { cautious: CAUTIOUS, growth: GROWTH },

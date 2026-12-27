@@ -25,6 +25,9 @@ export interface RouteText {
 
 export interface Messages {
   readonly tagline: string;
+  readonly navLabel: string;
+  readonly navSavings: string;
+  readonly navPrices: string;
   readonly languageSwitch: string;
   readonly newConversation: string;
   readonly banner: string;
@@ -76,6 +79,7 @@ const STEP_KEYS = [
   "safety_check",
   "finalize",
   "safe_answer",
+  "market",
 ] as const;
 
 function steps(labels: readonly string[]): Record<string, string> {
@@ -84,6 +88,9 @@ function steps(labels: readonly string[]): Record<string, string> {
 
 const FR: Messages = {
   tagline: "Comprendre deux façons de placer son épargne en Tunisie",
+  navLabel: "Rubriques",
+  navSavings: "Épargne",
+  navPrices: "Prix du quotidien",
   languageSwitch: "English",
   newConversation: "Nouvelle conversation",
   banner: "Estimation éducative, pas un conseil. Invesit ne manipule jamais votre argent.",
@@ -93,7 +100,7 @@ const FR: Messages = {
   sending: "Envoi…",
   you: "Vous",
   assistant: "Invesit",
-  suggestions: ["J'ai 1 000 TND", "J'ai 5 000 TND à placer pour 3 ans"],
+  suggestions: ["J'ai 1 000 TND", "J'ai 5 000 TND à placer pour 3 ans", "Quels produits vont augmenter ?"],
   intro:
     "Bonjour. Dites-moi combien vous souhaitez placer. Je vous poserai ensuite quelques questions " +
     "(durée, épargne de précaution, tolérance au risque).",
@@ -156,6 +163,7 @@ const FR: Messages = {
     "Contrôle de sécurité",
     "Réponse prête",
     "Réponse prête (modèle neutre)",
+    "Prix publiés et actualités",
   ]),
   errors: {
     conflict: "La réponse précédente est encore en cours. Patientez un instant.",
@@ -202,6 +210,9 @@ const FR: Messages = {
 
 const EN: Messages = {
   tagline: "Understand two ways to invest your savings in Tunisia",
+  navLabel: "Sections",
+  navSavings: "Savings",
+  navPrices: "Everyday prices",
   languageSwitch: "Français",
   newConversation: "New conversation",
   banner: "Educational estimate, not advice. Invesit never handles your money.",
@@ -211,7 +222,7 @@ const EN: Messages = {
   sending: "Sending…",
   you: "You",
   assistant: "Invesit",
-  suggestions: ["I have 1000 TND", "I have 5000 TND to invest for 3 years"],
+  suggestions: ["I have 1000 TND", "I have 5000 TND to invest for 3 years", "Which products will go up?"],
   intro:
     "Hello. Tell me how much you would like to invest. I will then ask a few questions " +
     "(horizon, emergency savings, risk tolerance).",
@@ -274,6 +285,7 @@ const EN: Messages = {
     "Safety check",
     "Answer ready",
     "Answer ready (neutral template)",
+    "Published prices and news",
   ]),
   errors: {
     conflict: "The previous answer is still running. Please wait a moment.",

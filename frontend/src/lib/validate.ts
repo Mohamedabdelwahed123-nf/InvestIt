@@ -15,16 +15,20 @@ const DECIMAL = /^-?\d+(\.\d+)?$/;
 const PURPOSES = ["emergency", "investment"];
 const OUTCOME_LABELS = ["bad", "average", "good"];
 const LANGUAGES = ["fr", "en"];
+const KINDS = ["plans", "market"];
 
 export const isObject = (v: unknown): v is Json =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 export const isString = (v: unknown): v is string => typeof v === "string";
-const isDecimal = (v: unknown): boolean => isString(v) && DECIMAL.test(v);
-const isNumber = (v: unknown): boolean => typeof v === "number" && Number.isFinite(v);
-const isOneOf = (v: unknown, allowed: readonly string[]): boolean =>
+export const isDecimal = (v: unknown): boolean => isString(v) && DECIMAL.test(v);
+export const isNumber = (v: unknown): boolean => typeof v === "number" && Number.isFinite(v);
+export const isOneOf = (v: unknown, allowed: readonly string[]): boolean =>
   isString(v) && allowed.includes(v);
-const isListOf = (v: unknown, check: (item: unknown) => boolean): boolean =>
+export const isListOf = (v: unknown, check: (item: unknown) => boolean): boolean =>
   Array.isArray(v) && v.every(check);
+/** Only http(s) addresses may become a link: `javascript:` and the like are refused. */
+export const isWebUrl = (v: unknown): boolean =>
+  isString(v) && /^https?:\/\//i.test(v) && URL.canParse(v);
 
 function isAllocation(v: unknown): boolean {
   return (
@@ -84,10 +88,19 @@ function isSimulations(v: unknown): boolean {
 const isCitation = (v: unknown): boolean =>
   isObject(v) && isString(v.document) && isNumber(v.page);
 
+const isArticle = (v: unknown): boolean =>
+  isObject(v) &&
+  isString(v.title) &&
+  isWebUrl(v.url) &&
+  isString(v.source) &&
+  isString(v.published);
+
 export function isAnswerPayload(v: unknown): v is AnswerPayload {
   return (
     isObject(v) &&
+    isOneOf(v.kind, KINDS) &&
     isString(v.answer) &&
+    (v.links === undefined || isListOf(v.links, isArticle)) &&
     isOneOf(v.language, LANGUAGES) &&
     isString(v.disclaimer) &&
     v.disclaimer.trim() !== "" &&

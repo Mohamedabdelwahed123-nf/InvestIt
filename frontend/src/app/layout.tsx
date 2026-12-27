@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${display.variable} ${text.variable}`}>
+    <html lang="fr" data-scroll-behavior="smooth" className={`${display.variable} ${text.variable}`}>
       <body>{children}</body>
     </html>
   );
