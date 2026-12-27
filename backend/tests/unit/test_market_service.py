@@ -292,6 +292,17 @@ def test_one_failing_source_does_not_stop_the_others(market_store) -> None:
     assert market_store.updated() is not None
 
 
+def test_a_source_without_a_feed_is_read_as_a_page(market_store) -> None:
+    url = "https://diwanfm.net/news/eco"
+    page = (
+        '<div class="article-box"><img src="/photos/posts/2026/12/20/a.jpg">'
+        f'<h4><a href="{url}/1">ارتفاع أسعار الطماطم</a></h4></div>'
+    )
+    source = NewsSource("Diwan FM", SourceKind.RADIO, url, is_web_page=True)
+    result = refresh.refresh_news(FakeClient({url: page}), market_store, CATALOG, [source])
+    assert result == (1, [])
+
+
 def test_a_total_failure_does_not_look_like_an_update(market_store) -> None:
     source = NewsSource("Down", SourceKind.PRESS, "https://down.tn/feed")
     assert refresh.refresh_news(FakeClient({}), market_store, CATALOG, [source]) == (0, ["Down"])

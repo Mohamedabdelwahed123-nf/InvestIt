@@ -1,6 +1,7 @@
 """Price news from Tunisian radios, newspapers and the Ministry of Trade.
 
-Only what the sites publish for reuse is read (RSS / Atom feeds and Google News sitemaps), and
+Only public feeds are read (RSS, Atom, Google News sitemaps), or for a site without any feed the
+news pages that its robots.txt allows (`news_page`), and
 only the headline, the feed's short summary, the date and the link are kept. `news_rules` sorts
 the HEADLINE with fixed word rules. News about another country is dropped: some sites title
 foreign news "Tunisie : ...". `expected` marks headlines about something announced or expected:
@@ -14,7 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from email.utils import parsedate_to_datetime
 from enum import StrEnum
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from xml.etree.ElementTree import Element, ParseError  # types only: parsing is defused
 
 from defusedxml import DefusedXmlException
@@ -41,8 +42,11 @@ class NewsSource:
     kind: SourceKind
     url: str
     has_pages: bool = False  # WordPress feeds: older items with ?paged=N
+    is_web_page: bool = False  # no feed: read by `news_page`
 
 
+_JAWHARA = "https://www.jawharafm.net/ar/rss/showRss/88/1/"  # its French feeds are abandoned
+_DIWAN = "https://diwanfm.net/news/"
 _GOV, _RADIO, _PRESS = SourceKind.GOVERNMENT, SourceKind.RADIO, SourceKind.PRESS
 SOURCES = (
     NewsSource("Ministère du Commerce", _GOV, "https://www.commerce.gov.tn/feed"),
@@ -56,6 +60,12 @@ SOURCES = (
     NewsSource("Webdo", _PRESS, "https://www.webdo.tn/fr/feed/", True),
     NewsSource("Tunisie Numérique", _PRESS, "https://www.tunisienumerique.com/feed/", True),
     NewsSource("Tuniscope", _PRESS, "https://www.tuniscope.com/rss"),
+    NewsSource("RTCI", _RADIO, "https://www.rtci.tn/articles/rss"),
+    NewsSource("Jawhara FM", _RADIO, _JAWHARA + "2"),  # economy
+    NewsSource("Jawhara FM", _RADIO, _JAWHARA + "17"),  # national
+    NewsSource("Jawhara FM", _RADIO, _JAWHARA + "43"),  # society
+    NewsSource("Diwan FM", _RADIO, _DIWAN + quote("اقتصاد"), is_web_page=True),  # economy
+    NewsSource("Diwan FM", _RADIO, _DIWAN + quote("وطنية"), is_web_page=True),  # national
 )
 
 
@@ -111,12 +121,12 @@ def _local(tag: object) -> str:
     return str(tag).rsplit("}", 1)[-1]
 
 
-def _plain_text(value: str, limit: int) -> str:
+def plain_text(value: str, limit: int) -> str:
     text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", value)).split())
     return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
-def _date(value: str) -> date | None:
+def parse_date(value: str) -> date | None:
     try:
         return datetime.fromisoformat(value.strip()).date()
     except ValueError:
@@ -143,12 +153,12 @@ def _item(node: Element) -> RawItem | None:
         value = (child.text or "").strip() or (child.get("href", "") if name == "link" else "")
         if value:
             fields.setdefault(name, value)
-    title = _plain_text(_first(fields, "title"), MAX_TITLE)
+    title = plain_text(_first(fields, "title"), MAX_TITLE)
     url = _first(fields, "link", "loc")
-    published = _date(_first(fields, "pubDate", "publication_date", "published", "updated"))
+    published = parse_date(_first(fields, "pubDate", "publication_date", "published", "updated"))
     if not (title and published and _is_web_url(url)):
         return None
-    summary = _plain_text(_first(fields, "description", "summary"), MAX_SUMMARY)
+    summary = plain_text(_first(fields, "description", "summary"), MAX_SUMMARY)
     return RawItem(title, summary, url, published)
 
 

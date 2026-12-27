@@ -84,7 +84,8 @@ make market ARGS=--suggestions    # products suggested by readers, to review by 
 - **Prices:** monthly wholesale reports of the Bir El Kassaa market (ONAGRI, published some months
   late: the month is always shown) and official fuel and gas prices
   (`backend/market/official_prices.csv`, updated by hand). Other products say "no verified price".
-- **News:** the Ministry of Commerce, two radios and seven news sites, through their public feeds.
+- **News:** the Ministry of Commerce, five radios (Mosaïque FM, Express FM, RTCI, Jawhara FM,
+  Diwan FM) and seven news sites, through their public feeds (Diwan FM has none: its news pages).
   Only the headline, date, source and link are kept.
 - **Seasons:** shown when a price moved the same way in every past year observed (3 at least).
   This describes the past; it is not a forecast.

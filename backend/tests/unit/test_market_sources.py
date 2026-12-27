@@ -7,6 +7,7 @@ import pytest
 from backend.market import onagri
 from backend.market.catalog import CATEGORIES, Catalog, Product, get_catalog
 from backend.market.news import SOURCES, NewsItem, RawItem, classify, parse_feed
+from backend.market.news_page import parse_page
 from backend.market.news_rules import Direction
 from backend.market.service import official_prices
 from backend.market.text import any_term, normalise
@@ -212,3 +213,38 @@ def test_report_url_accepts_stray_spaces_and_the_old_address(href: str) -> None:
 def test_report_url_never_leaves_the_official_site() -> None:
     page = '<a href="https://www.onagri.tn.evil.example/uploads/rapp-9_2024.html">a</a>'
     assert onagri.report_url(page, "2024-09") is None
+
+
+# --- News pages (a radio without a feed) ---
+def _box(title: str, photo: str, url: str = "https://diwanfm.net/news/x/1") -> str:
+    return (
+        f'<div class="article-box "><a href="{url}"><img src="https://diwanfm.net{photo}"/></a>'
+        f'<h4><a href="{url}">\n {title} </a></h4><p> ملخص &quot;قصير&quot; </p></div>'
+    )
+
+
+def test_articles_of_a_news_page_are_dated_by_their_photo() -> None:
+    page = (
+        _box("ارتفاع أسعار الطماطم", "/photos/posts/2026/12/27/300x169-a.jpg")
+        + _box("بلا تاريخ", "/logo.png")
+        + _box("موقع آخر", "/photos/posts/2026/12/27/b.jpg", "https://evil.tn/news/1")
+        + _box("تاريخ خاطئ", "/photos/posts/2026/13/45/c.jpg")
+    )
+    assert parse_page(page.encode()) == [
+        RawItem(
+            "ارتفاع أسعار الطماطم",
+            'ملخص "قصير"',
+            "https://diwanfm.net/news/x/1",
+            date(2026, 12, 27),
+        )
+    ]
+
+
+def test_a_news_page_with_a_new_layout_is_an_error() -> None:
+    with pytest.raises(ValueError, match="no article"):
+        parse_page(b"<html><article>new layout</article></html>")
+
+
+def test_only_one_source_per_address_and_web_pages_are_flagged() -> None:
+    assert len({s.url for s in SOURCES}) == len(SOURCES)
+    assert {s.name for s in SOURCES if s.is_web_page} == {"Diwan FM"}

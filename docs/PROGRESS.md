@@ -650,7 +650,8 @@
   every fund was rejected. The price is now read under its header, and one fund spelled in several
   ways keeps one history. On 295 days: 42 funds kept, 2 left out for real gaps.
 - **Everyday prices (`/prix`):** season, news, 70 products in 10 aisles, votes, missing-product form;
-  no AI. Sources: ONAGRI wholesale reports, official fuel prices, 11 public news feeds.
+  no AI. Sources: ONAGRI wholesale reports, official fuel prices, news from the
+  Ministry of Commerce, 5 radios and 7 news sites.
 - **Chat:** answers price, shortage and news questions with links, beside the savings conversation.
 - **Browser tests** now run on the built site, with two windows at a time and SAMPLE prices.
 
@@ -661,8 +662,9 @@
 ### Known limits
 - ONAGRI's latest monthly report is July 2026. No verified official price was found for bread,
   sugar, milk or cigarettes, so none is shown.
-- Not covered (no usable public feed): Shems FM, Diwan FM, Jawhara FM, RTCI, TAP. Facebook is not
-  scraped.
+- Not covered: Shems FM (its domain name does not resolve any more, checked 2026-12-27) and TAP (no
+  usable feed). Facebook is not scraped. Diwan FM is read from its web pages: a new layout is
+  reported as "not read" and needs a code change.
 - Only one equity SICAV has daily capitalisation prices; national bond loans have no CMF price.
 - Votes are anonymous and can be gamed: add real protection before going public.
 

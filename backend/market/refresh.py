@@ -19,6 +19,7 @@ from backend.data.cmf_fetch import USER_AGENT, Client, PoliteClient
 from backend.market import onagri
 from backend.market.catalog import Catalog, get_catalog
 from backend.market.news import SOURCES, NewsSource, parse_feed, select
+from backend.market.news_page import parse_page
 from backend.market.store import MarketStore
 
 logger = logging.getLogger(__name__)
@@ -56,9 +57,10 @@ def refresh_news(
     """(headlines kept, sources that could not be read). A failing source stops only itself."""
     kept, failed = 0, []
     for source in sources:
+        parse = parse_page if source.is_web_page else parse_feed
         for url in _page_urls(source, pages):
             try:
-                items = parse_feed(client.get(url))
+                items = parse(client.get(url))
             except (OSError, ValueError) as exc:
                 logger.warning("%s: not read (%s) %s", source.name, exc, url)
                 failed.append(source.name)
