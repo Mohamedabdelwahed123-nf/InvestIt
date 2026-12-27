@@ -1,0 +1,71 @@
+category,id,fr,en,unit,terms,onagri
+vegetables,tomato,Tomates,Tomatoes,kg,tomate|tomates|tomato|tomatoes|طماطم,طماطم
+vegetables,potato,Pommes de terre,Potatoes,kg,pomme de terre|pommes de terre|potato|potatoes|بطاطا|بطاطة,بطاطة
+vegetables,onion,Oignons,Onions,kg,oignon|oignons|onion|onions|بصل,بصل جاف|بصل
+vegetables,hot_pepper,Piments,Hot peppers,kg,piment|piments|hot pepper|hot peppers|فلفل حار|فلفل,فلفل حار
+vegetables,sweet_pepper,Poivrons,Sweet peppers,kg,poivron|poivrons|sweet pepper|sweet peppers|فلفل حلو,فلفل حلو
+vegetables,carrot,Carottes,Carrots,kg,carotte|carottes|carrot|carrots|سفنارية,سفنارية
+vegetables,squash,Courges,Squash,kg,courge|courges|squash|pumpkin|قرع,قرع بوطزينة
+vegetables,cucumber,Concombres (fakous),Cucumbers (fakous),kg,concombre|concombres|cucumber|cucumbers|فقوس,فقوس
+vegetables,peas,Petits pois,Peas,kg,petits pois|peas|جلبانة,جلبانة
+vegetables,artichoke,Artichauts,Artichokes,kg,artichaut|artichauts|artichoke|artichokes|قنارية,قنارية
+vegetables,broad_beans,Fèves fraîches,Fresh broad beans,kg,feves|broad beans|فول أخضر,فول أخضر
+vegetables,fennel,Fenouil,Fennel,kg,fenouil|fennel|بسباس,بسباس
+vegetables,turnip,Navets,Turnips,kg,navet|navets|turnip|turnips|لفت,لفت
+vegetables,parsley,Persil,Parsley,kg,persil|parsley|معدنوس,معدنوس
+fruit,apple,Pommes,Apples,kg,pomme|pommes|apple|apples|تفاح,تفاح
+fruit,banana,Bananes,Bananas,kg,banane|bananes|banana|bananas|موز,موز
+fruit,orange_thomson,Oranges Thomson,Thomson oranges,kg,orange|oranges|agrumes|برتقال|قوارص,برتقال طمسون
+fruit,orange_maltese,Oranges maltaises,Maltese oranges,kg,maltaise|maltaises|orange maltaise|oranges maltaises|maltese orange|maltese oranges|مالطي,مالطي قص
+fruit,clementine,Clémentines,Clementines,kg,clementine|clementines|mandarine|mandarines|كليمنتين|مندرين,كليمنتين
+fruit,lemon,Citrons,Lemons,kg,citron|citrons|lemon|lemons|قارص,قارص
+fruit,dates,Dattes (deglet),Dates (deglet),kg,dattes|deglet|deglet nour|تمور|دقلة,دقلة
+fruit,strawberry,Fraises,Strawberries,kg,fraise|fraises|strawberry|strawberries|فراولة|فراولو,فراولو
+fruit,peach,Pêches,Peaches,kg,peches|peach|peaches|خوخ,خوخ
+fruit,apricot,Abricots,Apricots,kg,abricot|abricots|apricot|apricots|مشمش,مشمش
+fruit,grapes,Raisin,Grapes,kg,raisin|raisins|grapes|عنب,عنب
+fruit,pear,Poires,Pears,kg,poire|poires|pear|pears|إجاص,إجاص|أجاص
+fruit,melon,Melons,Melons,kg,melon|melons|بطيخ,بطيخ
+fruit,watermelon,Pastèques,Watermelons,kg,pasteque|pasteques|watermelon|watermelons|دلاع,دلاع
+fish,sardine,Sardines,Sardines,kg,sardine|sardines|سردينة|سردين,سردينة
+fish,mackerel,Maquereau,Mackerel,kg,maquereau|maquereaux|mackerel,غزال
+fish,mullet,Mulet,Grey mullet,kg,mulet|mulets|grey mullet,بوري
+fish,red_mullet,Rouget,Red mullet,kg,rouget|rougets|red mullet|تريلية,تريلية حمراء
+fish,hake,Merlan,Hake,kg,merlan|merlans|hake,نزلي
+fish,cuttlefish,Seiche,Cuttlefish,kg,seiche|seiches|cuttlefish|سوبيا,سوبيا
+fish,octopus,Poulpe,Octopus,kg,poulpe|poulpes|octopus|قرنيط,قرنيط
+meat,beef,Viande bovine,Beef,kg,viande bovine|viandes bovines|viande rouge|viandes rouges|viande de boeuf|boeuf|beef|red meat|لحم بقري|لحوم حمراء|لحم البقر,
+meat,lamb,Viande d'agneau,Lamb,kg,viande ovine|viandes ovines|agneau|mouton|moutons|lamb|علوش|لحم الضأن|أضاحي,
+meat,chicken,Poulet,Chicken,kg,poulet|poulets|volaille|volailles|chicken|poultry|دجاج|دواجن,
+meat,turkey,Escalope de dinde,Turkey breast,kg,dinde|escalope|turkey|ديك رومي|اسكالوب,
+meat,eggs,Œufs,Eggs,plateau,oeuf|oeufs|eggs|egg|بيض,
+dairy,milk,Lait demi-écrémé,Semi-skimmed milk,L,lait|milk|حليب,
+dairy,butter,Beurre,Butter,kg,beurre|butter|زبدة,
+dairy,yogurt,Yaourts,Yogurt,pot,yaourt|yaourts|yogurt|ياغورت,
+dairy,cheese,Fromage,Cheese,kg,fromage|fromages|cheese|جبن,
+staples,bread,Pain et baguette,Bread and baguette,pièce,pain|baguette|baguettes|bread|خبز,
+staples,flour,Farine,Flour,kg,farine|farines|flour|فرينة,
+staples,semolina,Semoule,Semolina,kg,semoule|semolina|سميد,
+staples,pasta,Pâtes,Pasta,kg,pates alimentaires|macaroni|spaghetti|pasta|مقرونة|عجين غذائي,
+staples,couscous,Couscous,Couscous,kg,couscous|كسكسي,
+staples,rice,Riz,Rice,kg,riz|rice|أرز|روز,
+staples,sugar,Sucre,Sugar,kg,sucre|sugar|سكر,
+staples,vegetable_oil,Huile végétale subventionnée,Subsidised vegetable oil,L,huile vegetale|huile vegetale subventionnee|huile subventionnee|vegetable oil|cooking oil|زيت مدعم|زيت نباتي,
+staples,olive_oil,Huile d'olive,Olive oil,L,huile d'olive|huiles d'olive|olive oil|olives|زيت زيتون|زيتون,
+staples,tomato_paste,Concentré de tomate,Tomato paste,boîte,concentre de tomate|concentre de tomates|double concentre|tomato paste|معجون الطماطم,
+staples,legumes,Pois chiches et lentilles,Chickpeas and lentils,kg,pois chiches|lentilles|legumineuses|chickpeas|lentils|حمص|عدس,
+staples,tuna,Thon en boîte,Canned tuna,boîte,thon|tuna|تونة,
+drinks,water,Eau minérale,Bottled water,"1,5 L",eau minerale|eaux minerales|eau embouteillee|eaux embouteillees|eau en bouteille|bottled water|mineral water|water|bouteille d'eau|bouteilles d'eau|مياه معدنية|مياه معلبة|دبوزة الماء,
+drinks,coffee,Café,Coffee,paquet,cafe|coffee|قهوة,
+drinks,tea,Thé,Tea,paquet,the vert|the noir|du the|tea|شاي|تاي,
+drinks,soda,Boissons gazeuses,Soft drinks,"1,5 L",boissons gazeuses|boisson gazeuse|sodas|soda|soft drinks|مشروبات غازية,
+drinks,juice,Jus,Juice,L,jus|juice|عصير,
+fuel,petrol,Essence sans plomb,Unleaded petrol,L,essence|carburant|carburants|sans plomb|petrol|fuel|gasoline|بنزين|محروقات|وقود,
+fuel,diesel,Gasoil sans soufre,Low-sulphur diesel,L,gasoil|gazole|diesel|قازوال|مازوط,
+fuel,diesel_ordinary,Gasoil ordinaire,Ordinary diesel,L,gasoil ordinaire|ordinary diesel,
+fuel,gas_bottle,Bouteille de gaz (13 kg),Gas bottle (13 kg),bouteille,bouteille de gaz|bouteilles de gaz|gaz domestique|gaz butane|gaz de petrole liquefie|gas bottle|gas bottles|قوارير الغاز|قارورة الغاز|دبوزة الغاز,
+tobacco,cigarettes_local,Cigarettes locales,Local cigarettes,paquet,cigarette|cigarettes|tabac|tabacs|tobacco|سجائر|دخان|تبغ,
+tobacco,cigarettes_imported,Cigarettes importées,Imported cigarettes,paquet,cigarettes importees|cigarettes etrangeres|imported cigarettes|سجائر أجنبية,
+household,diapers,Couches bébé,Nappies,paquet,couches bebe|couches pour bebe|diapers|nappies|حفاظات,
+household,detergent,Lessive,Washing powder,paquet,lessive|detergent|detergents|washing powder|مواد التنظيف,
+household,infant_formula,Lait infantile,Infant formula,boîte,lait infantile|lait pour nourrissons|lait en poudre|infant formula|حليب الرضع|حليب الأطفال,

@@ -227,3 +227,6 @@ __marimo__/
 # CMF daily NAV workbooks (downloaded by backend.data.cmf_fetch) and the CSVs built from them
 backend/data/raw/cmf_vl/
 backend/data/real/
+
+# Everyday prices, news and votes (built by backend.market.refresh)
+backend/data/market.db*

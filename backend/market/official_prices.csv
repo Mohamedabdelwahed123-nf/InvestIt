@@ -1,0 +1,5 @@
+product_id,price_tnd,since,checked,source,url
+petrol,2.525,2022-11-24,2026-09-30,Ministère de l'Énergie (ONEM),https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__septembre_2026.pdf
+diesel,2.205,2022-11-24,2026-09-30,Ministère de l'Énergie (ONEM),https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__septembre_2026.pdf
+diesel_ordinary,1.985,2022-11-24,2026-09-30,Ministère de l'Énergie (ONEM),https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__septembre_2026.pdf
+gas_bottle,8.800,2022-11-24,2026-09-30,Ministère de l'Énergie (ONEM),https://www.energiemines.gov.tn/fileadmin/docs-u1/Conjoncture_%C3%A9nerg%C3%A9tique__septembre_2026.pdf

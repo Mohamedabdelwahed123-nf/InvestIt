@@ -7,6 +7,7 @@ requires-python = ">=3.12,<3.13"
 license = { file = "LICENSE" }
 dependencies = [
     "alembic>=1.13",
+    "defusedxml>=0.7.1",
     "fastapi>=0.115",
     "langchain-core>=1.0",
     "langchain-mcp-adapters>=0.1",
