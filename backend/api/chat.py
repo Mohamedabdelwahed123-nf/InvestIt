@@ -6,12 +6,14 @@ starts a new turn. Events, each `data` being an envelope {success, data, error}:
 
 - `progress` {node, step}: a graph node finished (intake, calculate, cautious_agent, ...).
 - `question` {field, question, language}: Invesit needs one more answer; send it next.
-- `answer` {...}: the checked answer plus the calculator outputs it is based on.
+- `answer` {kind, ...}: `plans`: the checked answer plus the calculator outputs it is
+  based on; `market`: published prices, votes and headlines (`links`).
 - `error` {code, message}: the turn failed; nothing was computed.
 
 Exactly one of question / answer / error ends every stream.
 """
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator, Mapping
@@ -25,6 +27,8 @@ from langgraph.types import Command
 
 from backend.api.errors import INTERNAL_MESSAGE
 from backend.api.schemas import fail
+from backend.market.answer import is_market_question, market_answer
+from backend.market.service import MarketService
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +41,7 @@ STEPS = {
     "growth_agent": "Growth view",
     "moderator_summary": "Moderator summary",
     "safety_check": "Safety check",
+    "market": "Published prices, votes and news",
     "finalize": "Answer ready",
     "safe_answer": "Answer ready (safe template)",
 }
@@ -85,6 +90,7 @@ def answer_payload(values: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "answer": values.get("final_answer") or "",
         "language": values.get("language", "en"),
+        "kind": "plans",
         "plans": {"cautious": cautious, "growth": growth} if cautious else None,
         "simulations": values.get("sims"),
         "simulation_error": values.get("calc_error"),
@@ -114,11 +120,22 @@ def _events(chunk: Mapping[str, Any]) -> list[str]:
 
 
 async def stream_turn(
-    graph: CompiledStateGraph, session_id: str, message: str
+    graph: CompiledStateGraph,
+    session_id: str,
+    message: str,
+    market: MarketService | None = None,
 ) -> AsyncIterator[str]:
-    """Run one turn and yield SSE strings. Errors become an `error` event, never a trace."""
+    """Run one turn and yield SSE strings. Errors become an `error` event, never a trace.
+
+    A question about everyday prices is answered beside the graph: a question the graph
+    is waiting on stays open, and the next message still answers it.
+    """
     config = {"configurable": {"thread_id": session_id}}
     try:
+        if market is not None and is_market_question(message, market):
+            yield _ok("progress", {"node": "market", "step": STEPS["market"]})
+            yield _ok("answer", await asyncio.to_thread(market_answer, message, market))
+            return
         asked = False
         turn = await _turn_input(graph, config, message)
         async for chunk in graph.astream(turn, config, stream_mode="updates"):

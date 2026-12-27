@@ -1,4 +1,4 @@
-.PHONY: dev install lint format test up down migrate load-sample mcp chat api api-demo parse-cmf crosscheck ingest evals evals-live web web-test web-e2e web-demo
+.PHONY: dev install lint format test up down migrate load-sample mcp chat api api-demo parse-cmf crosscheck ingest evals evals-live market cmf web web-test web-e2e web-demo
 
 dev:
 	uv run python -m backend.dev
@@ -58,6 +58,13 @@ parse-cmf:
 
 crosscheck:
 	uv run python -m backend.data.crosscheck $(ARGS)
+
+market:
+	uv run python -m backend.market.refresh $(ARGS)
+
+cmf:
+	uv run python -m backend.data.cmf_fetch
+	uv run python -m backend.data.cmf_vl
 
 ingest:
 	uv run python -m backend.rag.ingest $(ARGS)

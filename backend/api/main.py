@@ -3,7 +3,8 @@
 Run: uv run uvicorn backend.api.main:app --reload   (then open http://localhost:8000/docs)
 Demo without Docker or an API key: CHECKPOINTER=memory API_DATA=sample LLM_PROVIDER=fake.
 
-Routes: POST /chat (SSE), GET /funds, GET /funds/{fund_id}/stats, GET /health.
+Routes: POST /chat (SSE), GET /funds, GET /funds/{fund_id}/stats, GET /health,
+GET /market, GET /market/news, POST /market/votes, POST /market/suggestions (everyday prices).
 """
 
 import time
@@ -15,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from backend.api import errors
+from backend.api import errors, market
 from backend.api.bodylimit import BodySizeLimitMiddleware
 from backend.api.chat import stream_turn
 from backend.api.ratelimit import RateLimitMiddleware, SlidingWindowLimiter
@@ -93,7 +94,8 @@ def _add_routes(app: FastAPI) -> None:
         if now - busy.get(body.session_id, -BUSY_TIMEOUT_SECONDS) < BUSY_TIMEOUT_SECONDS:
             raise HTTPException(409, "This conversation is still answering. Wait for it.")
         busy[body.session_id] = now
-        stream = stream_turn(_resources(request).graph, body.session_id, body.message)
+        res = _resources(request)
+        stream = stream_turn(res.graph, body.session_id, body.message, res.market)
         return StreamingResponse(
             _release(request.app, body.session_id, stream),
             media_type="text/event-stream",
@@ -147,6 +149,7 @@ def create_app(settings: Settings | None = None, resources: ApiResources | None 
         allow_headers=["Content-Type"],
     )
     _add_routes(app)
+    app.include_router(market.router)
     return app
 
 

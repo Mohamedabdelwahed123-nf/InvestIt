@@ -1,8 +1,10 @@
 """Helpers for the API tests: build the app with fake LLMs and read SSE streams."""
 
 import json
+import tempfile
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -14,18 +16,30 @@ from backend.api.resources import ApiResources
 from backend.calculator.service import CalculatorService
 from backend.config import Settings
 
+# Never the real price watch.
+MARKET_DB = Path(tempfile.mkdtemp(prefix="invesit-test-")) / "market.db"
+
 
 def settings(**overrides: Any) -> Settings:
-    base = {"checkpointer": "memory", "api_data": "sample", "llm_provider": "fake"}
+    base = {
+        "checkpointer": "memory",
+        "api_data": "sample",
+        "llm_provider": "fake",
+        "market_db": MARKET_DB,
+    }
     return Settings(_env_file=None, **{**base, **overrides})  # type: ignore[call-arg]
 
 
-def resources(llm, tools, repo, *, cheap=None, checkpointer=None) -> ApiResources:
+def resources(llm, tools, repo, *, cheap=None, checkpointer=None, market=None) -> ApiResources:
     graph = build_graph(
         strong_llm=llm, cheap_llm=cheap, tools=tools, checkpointer=checkpointer, callbacks=[]
     )
     return ApiResources(
-        graph=graph, calculator=CalculatorService(repo), checkpointer="memory", data="sample"
+        graph=graph,
+        calculator=CalculatorService(repo),
+        checkpointer="memory",
+        data="sample",
+        market=market,
     )
 
 

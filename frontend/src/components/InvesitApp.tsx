@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-
 import { useChat } from "@/hooks/useChat";
 import { useLanguage } from "@/hooks/useLanguage";
 import { MESSAGES } from "@/lib/i18n";
@@ -10,6 +8,7 @@ import { ChatPanel } from "./ChatPanel";
 import styles from "./chat.module.css";
 import { Results } from "./Results";
 import { RouteStory } from "./RouteStory";
+import { SiteHeader } from "./SiteHeader";
 
 interface InvesitAppProps {
   readonly apiUrl: string;
@@ -21,35 +20,13 @@ export function InvesitApp({ apiUrl, fetchImpl }: InvesitAppProps) {
   const { state, send, reset } = useChat(apiUrl, fetchImpl);
   const t = MESSAGES[language];
 
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
-
-  const toggleLanguage = () => setLanguage(language === "fr" ? "en" : "fr");
-
   return (
     <div className={styles.shell}>
-      <header className={styles.topbar}>
-        <div className={styles.brand}>
-          <h1 className={styles.wordmark}>
-            Inves<span>it</span>
-          </h1>
-          <p className={styles.tagline}>{t.tagline}</p>
-        </div>
-        <div className={styles.actions}>
-          <button type="button" className={styles.ghost} onClick={reset}>
-            {t.newConversation}
-          </button>
-          <button
-            type="button"
-            className={styles.ghost}
-            onClick={toggleLanguage}
-            lang={language === "fr" ? "en" : "fr"}
-          >
-            {t.languageSwitch}
-          </button>
-        </div>
-      </header>
+      <SiteHeader page="savings" language={language} onLanguage={setLanguage}>
+        <button type="button" className={styles.ghost} onClick={reset}>
+          {t.newConversation}
+        </button>
+      </SiteHeader>
 
       <p className={styles.banner} role="note">
         {t.banner}

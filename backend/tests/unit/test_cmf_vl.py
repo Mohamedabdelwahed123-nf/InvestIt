@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import openpyxl
+import pytest
 
 from backend.data.cmf_vl import (
     REAL_SOURCE,
@@ -64,6 +65,39 @@ def test_parse_rows_keeps_daily_capitalisation_funds_with_the_last_nav() -> None
         VlRow("SICAV MIXTE UN", "Y", Category.MIXED_SICAV, Decimal("51.200")),
         VlRow("SICAV ACTIONS UN", "W", Category.EQUITY_SICAV, Decimal("81.000")),
     ]
+
+
+def test_parse_rows_ignores_columns_after_the_last_nav() -> None:
+    """Some CMF sheets add the day's change or the net assets on the right."""
+    rows = sheet_rows({"bond": 139.03, "mixed": 51.2, "equity": 81.5})
+    wide = [[*row, *[""] * (7 - len(row)), None, 627892862, "#REF!"] for row in rows]
+    assert [r.nav for r in parse_rows(wide)] == [
+        Decimal("139.030"),
+        Decimal("51.200"),
+        Decimal("81.500"),
+    ]
+
+
+def test_parse_rows_never_takes_the_year_end_nav() -> None:
+    rows = sheet_rows({"bond": 139.03})
+    rows[4] = [1, "CLOSED SICAV", "TVAM", OPEN, 131.359, "En liquidation", "En liquidation"]
+    assert "CLOSED SICAV" not in [r.name for r in parse_rows(rows)]
+
+
+def test_a_sheet_without_the_nav_column_is_refused() -> None:
+    with pytest.raises(ValueError, match="Dernière VL"):
+        parse_rows(sheet_rows({"bond": 139.03})[1:])
+
+
+def test_one_fund_spelled_differently_keeps_one_history() -> None:
+    names = ("LA GENERALE  OBLIG-SICAV", "GÉNÉRALE OBLIG SICAV")
+    by_day = {
+        date(2026, 1, 1 + i): [VlRow(n, "CGI", Category.BOND_SICAV, Decimal(100 + i))]
+        for i, n in enumerate(names)
+    }
+    data = build_dataset(by_day)
+    assert [f["name"] for f in data.funds] == ["GÉNÉRALE OBLIG SICAV"], "the latest spelling"
+    assert len(data.navs) == 2
 
 
 def write_workbook(path: Path, rows: list[list[object]]) -> None:

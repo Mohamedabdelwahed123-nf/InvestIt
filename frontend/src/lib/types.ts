@@ -59,7 +59,18 @@ export interface Citation {
   readonly page: number;
 }
 
+export interface ArticleLink {
+  readonly title: string;
+  readonly url: string;
+  readonly source: string;
+  /** Day, YYYY-MM-DD. */
+  readonly published: string;
+}
+
 export interface AnswerPayload {
+  /** "market": an everyday-price question, answered without plans. */
+  readonly kind: "plans" | "market";
+  readonly links?: readonly ArticleLink[];
   readonly answer: string;
   readonly language: Language;
   readonly plans: Readonly<Record<Profile, Plan>> | null;

@@ -633,3 +633,41 @@
    (and add a voice-over) before publishing it.
 5. Still open from Day 10: LLM provider (then live evals), judge on/off, embedding provider,
    second NAV source, real CMF bulletins and prospectuses, branch protection on `main`.
+
+## Day 12 — Free local AI, one-command run, CMF download (December 2026)
+
+### What was done
+- Free local model through Ollama (`qwen3:4b-instruct`), `python -m backend.dev` starts everything.
+- Website: the path from the message to the two plans is drawn while scrolling.
+- CMF: slow, polite download of the daily fund price sheets and conversion to validated CSVs.
+
+## Day 13 — Real fund prices and everyday prices (2026-12-27)
+
+### What was done
+- **Real funds in the app:** `API_DATA=cmf` serves the CMF prices. `make dev` switches to them by
+  itself once they cover two years, and uses SAMPLE funds until then.
+- **Converter fixed:** some CMF sheets have extra columns on the right, which were read as prices, so
+  every fund was rejected. The price is now read under its header, and one fund spelled in several
+  ways keeps one history. On 295 days: 42 funds kept, 2 left out for real gaps.
+- **Everyday prices (`/prix`):** season, news, 70 products in 10 aisles, votes, missing-product form;
+  no AI. Sources: ONAGRI wholesale reports, official fuel prices, news from the
+  Ministry of Commerce, 5 radios and 7 news sites.
+- **Chat:** answers price, shortage and news questions with links, beside the savings conversation.
+- **Browser tests** now run on the built site, with two windows at a time and SAMPLE prices.
+
+### Test results
+- Backend: 688 passed, 17 skipped (no database, no live model), coverage 97%. Ruff clean.
+- Frontend: 121 tests, coverage 97%, types and build OK, lint 0 errors. E2E 8/8, repeated 4 times.
+
+### Known limits
+- ONAGRI's latest monthly report is July 2026. No verified official price was found for bread,
+  sugar, milk or cigarettes, so none is shown.
+- Not covered: Shems FM (its domain name does not resolve any more, checked 2026-12-27) and TAP (no
+  usable feed). Facebook is not scraped. Diwan FM is read from its web pages: a new layout is
+  reported as "not read" and needs a code change.
+- Only one equity SICAV has daily capitalisation prices; national bond loans have no CMF price.
+- Votes are anonymous and can be gamed: add real protection before going public.
+
+### Decisions for the owner
+1. Review suggested products from time to time: `make market ARGS=--suggestions`.
+2. Update `backend/market/official_prices.csv` when the State changes fuel prices.

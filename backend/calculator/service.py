@@ -5,6 +5,7 @@ known failure becomes a `CalculatorError` with a short, user-safe message.
 """
 
 from collections.abc import Iterable
+from pathlib import Path
 
 from backend.calculator.core.money import MoneyError
 from backend.calculator.core.plans import Plan, PlanError, Profile, make_plan
@@ -53,13 +54,26 @@ class CalculatorError(ValueError):
     """A known, user-safe calculator failure (message can be shown as-is)."""
 
 
-def load_sample_repository() -> InMemoryFundRepository:
-    """In-memory repository filled with the SAMPLE CSVs (synthetic data, no database)."""
-    from backend.data.load_csv import SAMPLE_DIR, load
+def _load_csv_repository(directory: Path) -> InMemoryFundRepository:
+    from backend.data.load_csv import load
 
     repo = InMemoryFundRepository()
-    load(repo, SAMPLE_DIR / "funds.csv", SAMPLE_DIR / "nav_prices.csv")
+    load(repo, directory / "funds.csv", directory / "nav_prices.csv")
     return repo
+
+
+def load_sample_repository() -> InMemoryFundRepository:
+    """In-memory repository filled with the SAMPLE CSVs (synthetic data, no database)."""
+    from backend.data.load_csv import SAMPLE_DIR
+
+    return _load_csv_repository(SAMPLE_DIR)
+
+
+def load_cmf_repository() -> InMemoryFundRepository:
+    """In-memory repository filled with the real CMF prices (`backend.data.cmf_vl`)."""
+    from backend.data.cmf_vl import REAL_DIR
+
+    return _load_csv_repository(REAL_DIR)
 
 
 def _sources(points: Iterable[NavPoint]) -> list[str]:

@@ -39,6 +39,7 @@ MAX_DAILY_MOVE = Decimal("0.20")
 MILLIME = Decimal("0.001")
 CODE_PREFIX = "CMF-"
 CODE_MAX = 32
+NAV_HEADER = "DERNIERE VL"
 _FILE = re.compile(r"^vl_(\d{4}-\d{2}-\d{2})\.(xlsx?)$")
 
 
@@ -93,11 +94,24 @@ def _nav(value: object) -> Decimal | None:
     return nav.quantize(MILLIME) if nav.is_finite() and nav > 0 else None
 
 
+def _nav_column(row: Sequence[object]) -> int | None:
+    titles = (_plain(v) if isinstance(v, str) else "" for v in row)
+    return next((i for i, title in enumerate(titles) if title == NAV_HEADER), None)
+
+
 def parse_rows(rows: Iterable[Sequence[object]]) -> list[VlRow]:
-    """Daily capitalisation funds of one sheet, with their last NAV (the row's last number)."""
+    """Daily capitalisation funds of one sheet, with their last NAV.
+
+    The NAV is read under "Dernière VL", or just before it ("VL antérieure") when it is empty.
+    Some sheets have more columns on the right (net assets, day's change): they are ignored.
+    """
+    rows = iter(rows)
+    column = next((c for row in rows if (c := _nav_column(row)) is not None), None)
+    if column is None:
+        raise ValueError("no 'Dernière VL' column")
     capitalisation, category, out = False, None, []
     for raw in rows:
-        values = [v for v in raw if v is not None and v != ""]
+        values = [v for v in raw[: column + 1] if v is not None and v != ""]
         if not values:
             continue
         if len(values) == 1 and isinstance(values[0], str):
@@ -109,7 +123,8 @@ def parse_rows(rows: Iterable[Sequence[object]]) -> list[VlRow]:
             continue
         if not (capitalisation and category and _is_number(values[0]) and len(values) >= 4):
             continue
-        nav = next((n for v in reversed(values) if (n := _nav(v)) is not None), None)
+        last_two = reversed(raw[column - 1 : column + 1])
+        nav = next((n for v in last_two if (n := _nav(v)) is not None), None)
         if nav is not None:
             out.append(VlRow(str(values[1]).strip(), str(values[2]).strip(), category, nav))
     return out
@@ -152,6 +167,11 @@ def _code(name: str, taken: set[str]) -> str:
     return code
 
 
+def _fund_key(name: str) -> str:
+    """Same fund whatever the accents, spaces, hyphens or leading article of that day's sheet."""
+    return re.sub(r"[^A-Z0-9]", "", _plain(name).removeprefix("LA "))
+
+
 def _problem(history: Mapping[date, Decimal], day_count: int) -> str | None:
     if Decimal(len(history)) / Decimal(day_count) < MIN_COVERAGE:
         return f"NAV on {len(history)} of {day_count} days"
@@ -168,17 +188,19 @@ def build_dataset(by_day: Mapping[date, Sequence[VlRow]]) -> Dataset:
     histories: dict[str, dict[date, Decimal]] = {}
     for day in sorted(by_day):
         for row in by_day[day]:
-            meta[row.name] = row
-            histories.setdefault(row.name, {})[day] = row.nav
+            key = _fund_key(row.name)
+            meta[key] = row
+            histories.setdefault(key, {})[day] = row.nav
     data, taken = Dataset(), set()
-    for name in sorted(histories):
-        problem = _problem(histories[name], len(by_day))
+    for key in sorted(histories):
+        name = " ".join(meta[key].name.split())
+        problem = _problem(histories[key], len(by_day))
         if problem:
             data.excluded.append((name, problem))
             continue
         code = _code(name, taken)
         taken.add(code)
-        info = meta[name]
+        info = meta[key]
         data.funds.append(
             {
                 "code": code,
@@ -190,7 +212,7 @@ def build_dataset(by_day: Mapping[date, Sequence[VlRow]]) -> Dataset:
         )
         data.navs.extend(
             {"fund_code": code, "date": d.isoformat(), "nav": str(nav), "source": REAL_SOURCE}
-            for d, nav in sorted(histories[name].items())
+            for d, nav in sorted(histories[key].items())
         )
     return data
 

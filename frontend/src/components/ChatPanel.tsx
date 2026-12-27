@@ -6,6 +6,7 @@ import type { ChatState } from "@/hooks/useChat";
 import { MESSAGES } from "@/lib/i18n";
 import type { Language } from "@/lib/types";
 
+import { ArticleLinks } from "./ArticleLinks";
 import styles from "./chat.module.css";
 
 const MAX_CHARS = 2000;
@@ -70,6 +71,9 @@ export function ChatPanel({ state, language, onSend }: ChatPanelProps) {
           <li key={entry.id} className={styles.bubble} data-kind={entry.kind}>
             <span className={styles.author}>{entry.kind === "user" ? t.you : t.assistant}</span>
             {entry.text}
+            {entry.links && entry.links.length > 0 && (
+              <ArticleLinks links={entry.links} language={language} />
+            )}
           </li>
         ))}
       </ol>

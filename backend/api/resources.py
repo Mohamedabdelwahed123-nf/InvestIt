@@ -1,8 +1,8 @@
 """What the API needs at runtime, built once at startup (FastAPI lifespan).
 
 Production: real LLMs from config, the calculator MCP server as a stdio subprocess, the fund
-repository (database or SAMPLE), the LangGraph Postgres checkpointer keyed by session_id and,
-with RAG_STORE=db, the prospectus `retrieve` tool for the moderator.
+repository (database, SAMPLE or CMF files), the price watch, the LangGraph Postgres checkpointer
+keyed by session_id and, with RAG_STORE=db, the prospectus `retrieve` tool for the moderator.
 Tests build `ApiResources` themselves (fake LLMs, in-memory MCP session, in-memory saver).
 """
 
@@ -19,9 +19,15 @@ from sqlalchemy import make_url
 from backend.agents.graph import build_graph
 from backend.agents.llm import make_judge_llm, make_llm
 from backend.agents.tools import stdio_tools_provider
-from backend.calculator.service import CalculatorService, load_sample_repository
+from backend.calculator.service import (
+    CalculatorService,
+    load_cmf_repository,
+    load_sample_repository,
+)
 from backend.config import Settings
 from backend.db.repository import FundRepository
+from backend.market.service import MarketService
+from backend.market.store import MarketStore
 from backend.rag.retrieve import retrieve_tool_from_settings
 
 
@@ -30,7 +36,8 @@ class ApiResources:
     graph: CompiledStateGraph
     calculator: CalculatorService
     checkpointer: Literal["postgres", "memory"]
-    data: Literal["db", "sample"]
+    data: Literal["db", "sample", "cmf"]
+    market: MarketService | None = None
 
 
 def libpq_url(sqlalchemy_url: str) -> str:
@@ -58,6 +65,8 @@ async def postgres_checkpointer(database_url: str) -> AsyncIterator[BaseCheckpoi
 def fund_repository(settings: Settings) -> FundRepository:
     if settings.api_data == "sample":
         return load_sample_repository()
+    if settings.api_data == "cmf":
+        return load_cmf_repository()
     from backend.db.repository import SqlFundRepository
     from backend.db.session import make_engine, make_session_factory
 
@@ -71,12 +80,13 @@ async def production_resources(settings: Settings) -> AsyncIterator[ApiResources
             saver = await stack.enter_async_context(postgres_checkpointer(settings.database_url))
         else:
             saver = InMemorySaver()
-        sample = settings.api_data == "sample"
         graph = build_graph(
             strong_llm=make_llm("strong", settings),
             cheap_llm=make_llm("cheap", settings),
             tools=stdio_tools_provider(
-                sample=sample, db_url=None if sample else settings.database_url
+                sample=settings.api_data == "sample",
+                cmf=settings.api_data == "cmf",
+                db_url=settings.database_url if settings.api_data == "db" else None,
             ),
             checkpointer=saver,
             retrieve=retrieve_tool_from_settings(settings),
@@ -87,4 +97,5 @@ async def production_resources(settings: Settings) -> AsyncIterator[ApiResources
             calculator=CalculatorService(fund_repository(settings)),
             checkpointer=settings.checkpointer,
             data=settings.api_data,
+            market=MarketService(MarketStore(settings.market_db)),
         )

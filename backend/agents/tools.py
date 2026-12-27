@@ -28,7 +28,9 @@ async def tools_from_session(session: ClientSession) -> dict[str, BaseTool]:
     return {tool.name: tool for tool in await load_mcp_tools(session, server_name=SERVER)}
 
 
-def stdio_tools_provider(*, sample: bool = False, db_url: str | None = None) -> ToolsProvider:
+def stdio_tools_provider(
+    *, sample: bool = False, cmf: bool = False, db_url: str | None = None
+) -> ToolsProvider:
     """Provider that starts `python -m backend.calculator.mcp_server` over stdio per session.
 
     The database URL (it holds the password) goes through the child's environment, never its
@@ -37,6 +39,8 @@ def stdio_tools_provider(*, sample: bool = False, db_url: str | None = None) -> 
     args = ["-m", "backend.calculator.mcp_server", "--log-level", "WARNING"]
     if sample:
         args.append("--sample")
+    elif cmf:
+        args.append("--cmf")
     connection: dict[str, Any] = {"transport": "stdio", "command": sys.executable, "args": args}
     if db_url:
         connection["env"] = {"DATABASE_URL": db_url}
