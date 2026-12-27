@@ -49,7 +49,7 @@ src/app/            layout (fonts, metadata), page, global design tokens
 src/components/     InvesitApp (shell), ChatPanel, Results, PlanCard, OutcomeChart
 src/hooks/          useChat (reducer + SSE turn), useLanguage (fr/en, localStorage)
 src/lib/            api (POST /chat + SSE parsing + payload checks), format, i18n, types
-e2e/                full conversation against the real backend in demo mode
+e2e/                full conversation and prices page against the real backend in demo mode
 demo/               demo video recording (playwright.demo.config.ts)
 ```
 
