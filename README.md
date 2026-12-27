@@ -48,7 +48,8 @@ conversations stay in memory and answers come from the local model (`qwen3:4b-in
 Lance l'API et le site sans Docker ni clé : le modèle local répond (Ollama), sinon le lecteur
 hors ligne. Ce qui est dans `.env` est toujours prioritaire.
 
-Status: backend complete (Days 1–10); website (Day 11); free local AI through Ollama (Day 12).
+Status: backend complete (Days 1–10); website (Day 11); free local AI through Ollama (Day 12);
+real CMF fund prices and everyday prices (Day 13).
 
 ## Website / Site web
 FR — Un chat en français (anglais en un clic) : il pose les questions, puis affiche les deux plans,
@@ -67,6 +68,28 @@ make web-e2e             # full conversation in Chromium (desktop + mobile)
 make web-demo            # records a demo video: frontend/demo-output/invesit-demo.webm
 ```
 Details: `frontend/README.md`.
+
+## Everyday prices / Prix du quotidien
+FR — La page `/prix` montre ce qui monte, baisse ou manque : prix publiés, actualités et votes des
+lecteurs, pour 70 produits classés par rayon. Le chat répond aussi à ces questions, sans IA.
+
+EN — The `/prix` page shows what is rising, falling or missing: published prices, news and readers'
+votes, for 70 products by aisle. The chat answers these questions too, without any AI.
+
+```bash
+make market                       # prices + news (make dev also does it at each start)
+make market ARGS=--news-only      # news only
+make market ARGS=--suggestions    # products suggested by readers, to review by hand
+```
+- **Prices:** monthly wholesale reports of the Bir El Kassaa market (ONAGRI, published some months
+  late: the month is always shown) and official fuel and gas prices
+  (`backend/market/official_prices.csv`, updated by hand). Other products say "no verified price".
+- **News:** the Ministry of Commerce, two radios and seven news sites, through their public feeds.
+  Only the headline, date, source and link are kept.
+- **Seasons:** shown when a price moved the same way in every past year observed (3 at least).
+  This describes the past; it is not a forecast.
+- **Votes:** anonymous, one live vote per browser and product, counted for 30 days. They are
+  opinions and can be gamed. To add a product, add a line to `backend/market/catalog.csv`.
 
 ## Calculator MCP server / Serveur MCP du calculateur
 The calculator (no AI) is exposed as an [MCP](https://modelcontextprotocol.io) server with four
@@ -157,6 +180,9 @@ With curl: `curl -N -X POST localhost:8000/chat -H 'Content-Type: application/js
 | `POST /chat` `{session_id, message}` | SSE: `progress` (one per graph node), then `question` *or* `answer` *or* `error` |
 | `GET /funds?category=` | funds known to the calculator |
 | `GET /funds/{id}/stats` | returns, volatility, max drawdown, worst 12 months (Decimal as strings) |
+| `GET /market` | products by aisle: price, history, season, votes |
+| `GET /market/news?direction=&product=` | headlines of the last 60 days |
+| `POST /market/votes`, `POST /market/suggestions` | one vote (up, down, same, missing); a missing product |
 | `GET /health` | status, checkpointer and data mode |
 
 Every JSON body (and every SSE `data`) is `{success, data, error}`. Errors never contain stack
@@ -165,10 +191,15 @@ per IP (in-process). CORS origins from `CORS_ORIGINS`. See `.env.example`.
 
 ## Real data and prospectuses / Données réelles et prospectus
 ```bash
+make cmf                               # daily fund prices from the CMF site -> backend/data/real/
 make parse-cmf ARGS=--dry-run          # CMF bulletin PDFs in backend/data/raw/ -> NAV rows
 make crosscheck ARGS="a.csv b.csv"     # NAV gaps > 1% between two sources -> data_flags
 make migrate && make ingest            # prospectus PDFs in backend/data/prospectuses/ -> pgvector
 ```
+`make cmf` downloads three years of the CMF's daily sheets slowly, one by one (several hours the
+first time, then only the new days). `make dev` uses these real prices as soon as they cover two
+years (`API_DATA=cmf`); until then it uses the SAMPLE funds.
+
 With `RAG_STORE=db` the moderator may look up definitions in the prospectuses and cites them as
 `[document, p. N]`; the safety check only accepts citations of passages it really retrieved.
 Expected bulletin format and the files to provide: `docs/CMF_FORMAT.md`.
@@ -204,6 +235,7 @@ Latest results and metrics (invented numbers, promises, verdicts, questions): `d
 ## Layout
 ```
 backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ (rules + LLM judge) · api/ (FastAPI)
+           market/ (everyday prices, news, votes; no AI)
            data/ · rag/ · db/ · evals/ · tests/ (unit, integration, evals/scenarios/*.yaml)
 frontend/  Next.js — chat streaming from /chat, the two plans, bad/average/good chart (fr/en)
 ```

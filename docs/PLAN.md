@@ -18,6 +18,8 @@ with `Decimal`. Language models only explain and argue using tool outputs.
 
 Not covered: ETFs (none in Tunisia), crypto, foreign markets.
 
+Also covered since Day 13 (owner's request): everyday prices, shortages and news (`/prix`), without AI.
+
 ## Architecture
 ```
 Client (CLI / Swagger now, Next.js last)
