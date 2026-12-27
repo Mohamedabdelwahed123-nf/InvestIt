@@ -65,4 +65,4 @@ class ChatRequest(BaseModel):
 class Health(BaseModel):
     status: Literal["ok"] = "ok"
     checkpointer: Literal["postgres", "memory"]
-    data: Literal["db", "sample"]
+    data: Literal["db", "sample", "cmf"]

@@ -5,7 +5,7 @@ and production passes the Postgres one. Every tool validates its input with the 
 in `backend.calculator.schemas`; known failures become short tool errors, unexpected ones are
 logged and reported as a generic "internal error" (never a stack trace).
 
-Run: uv run python -m backend.calculator.mcp_server [--sample] [--transport stdio|streamable-http]
+Run: uv run python -m backend.calculator.mcp_server [--sample | --cmf] [--transport ...]
 """
 
 import argparse
@@ -135,7 +135,11 @@ def build_server(repository: FundRepository) -> FastMCP:
     return mcp
 
 
-def _repository(sample: bool, db_url: str | None) -> FundRepository:
+def _repository(sample: bool, db_url: str | None, *, cmf: bool = False) -> FundRepository:
+    if cmf:
+        from backend.calculator.service import load_cmf_repository
+
+        return load_cmf_repository()
     if sample:
         from backend.calculator.service import load_sample_repository
 
@@ -148,7 +152,9 @@ def _repository(sample: bool, db_url: str | None) -> FundRepository:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the Invesit calculator MCP server.")
-    parser.add_argument("--sample", action="store_true", help="serve the SAMPLE CSVs, no DB")
+    files = parser.add_mutually_exclusive_group()
+    files.add_argument("--sample", action="store_true", help="serve the SAMPLE CSVs, no DB")
+    files.add_argument("--cmf", action="store_true", help="serve the real CMF prices, no DB")
     parser.add_argument("--db-url", default=None, help="defaults to DATABASE_URL")
     parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")
     parser.add_argument(
@@ -159,7 +165,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         level=args.log_level, stream=sys.stderr, force=True
     )  # stdout is the MCP channel
     transport: Literal["stdio", "streamable-http"] = args.transport
-    build_server(_repository(args.sample, args.db_url)).run(transport=transport)
+    build_server(_repository(args.sample, args.db_url, cmf=args.cmf)).run(transport=transport)
     return 0
 
 

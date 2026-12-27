@@ -4,10 +4,13 @@ Secrets are never hard-coded: copy .env.example to .env and fill in the values.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parent.parent
 
 LLMProvider = Literal["fake", "anthropic", "openai", "mistral", "google", "ollama"]
 EmbeddingProvider = Literal["fake", "openai", "mistral", "google", "ollama"]
@@ -77,8 +80,14 @@ class Settings(BaseSettings):
         description="Conversation memory of the API: Postgres (DATABASE_URL) or in-memory "
         "(demo only, lost on restart).",
     )
-    api_data: Literal["db", "sample"] = Field(
-        default="db", description="Fund data served by the API: the database or the SAMPLE CSVs."
+    api_data: Literal["db", "sample", "cmf"] = Field(
+        default="db",
+        description="Fund data served by the API: the database, the SAMPLE CSVs, or the real "
+        "CMF prices built by backend.data.cmf_vl.",
+    )
+    market_db: Path = Field(
+        default=ROOT / "backend" / "data" / "market.db",
+        description="SQLite file of the price watch (everyday prices, news, votes).",
     )
     cors_origins: list[str] = Field(
         default=["http://localhost:3000"],

@@ -30,6 +30,7 @@ def test_answer_payload_without_plans() -> None:
     assert payload == {
         "answer": "Bye",
         "language": "fr",
+        "kind": "plans",
         "plans": None,
         "simulations": None,
         "simulation_error": None,
@@ -97,7 +98,7 @@ def test_api_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.anyio
-async def test_production_resources_use_postgres_and_the_database(monkeypatch) -> None:
+async def test_production_resources_use_postgres_and_the_database(monkeypatch, tmp_path) -> None:
     from contextlib import asynccontextmanager
 
     from langgraph.checkpoint.memory import InMemorySaver
@@ -114,9 +115,13 @@ async def test_production_resources_use_postgres_and_the_database(monkeypatch) -
 
     monkeypatch.setattr(resources, "postgres_checkpointer", fake_saver)
     url = "postgresql+psycopg://u:p@db:5432/invesit"
-    settings = Settings(_env_file=None, database_url=url, llm_provider="fake")  # type: ignore[call-arg]
+    market_db = tmp_path / "market.db"
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None, database_url=url, llm_provider="fake", market_db=market_db
+    )
     async with resources.production_resources(settings) as res:
         assert (res.checkpointer, res.data) == ("postgres", "db")
+        assert res.market is not None and market_db.is_file()
         assert isinstance(res.calculator._repo, SqlFundRepository)  # no connection opened yet
     assert opened == [url]
 
@@ -150,6 +155,8 @@ def test_stdio_provider_keeps_the_database_url_off_the_command_line(monkeypatch)
     tools_module.stdio_tools_provider(sample=True)
     assert "--sample" in seen[tools_module.SERVER]["args"]
     assert "env" not in seen[tools_module.SERVER]
+    tools_module.stdio_tools_provider(cmf=True)
+    assert "--cmf" in seen[tools_module.SERVER]["args"]
 
 
 def test_a_new_turn_resets_every_per_answer_field() -> None:

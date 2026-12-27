@@ -51,3 +51,16 @@ def test_installed_models_is_none_when_ollama_is_down() -> None:
         raise OSError("connection refused")
 
     assert dev.installed_models(down) is None
+
+
+def test_real_prices_are_used_only_with_two_years_of_history(tmp_path) -> None:
+    assert not dev.has_real_history(tmp_path)
+    path = tmp_path / "nav_prices.csv"
+    header = "fund_code,date,nav,source\n"
+    path.write_text(header, "utf-8")
+    assert not dev.has_real_history(tmp_path)
+    path.write_text(header + "A,2026-01-02,1.000,CMF\nA,2026-12-24,1.100,CMF\n", "utf-8")
+    assert not dev.has_real_history(tmp_path)
+    path.write_text(header + "A,2023-12-27,1.000,CMF\nA,2026-12-24,1.100,CMF\n", "utf-8")
+    assert dev.has_real_history(tmp_path)
+    assert dev.local_defaults(None, set(), real_data=True)["API_DATA"] == "cmf"
