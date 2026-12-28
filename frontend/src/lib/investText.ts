@@ -54,6 +54,7 @@ const FR = {
   dividends: "Les dividendes",
   dividendsText:
     "La part du bénéfice qu'une entreprise verse à ses actionnaires, si elle le décide. Le Tunindex les compte déjà, avec la ligne suivante.",
+  dividendsPlain: "La part du bénéfice qu'une entreprise verse à ses actionnaires, si elle le décide.",
   dividendsNote: "compris dans la ligne suivante",
   price: "La hausse du cours, ou sa baisse",
   priceText:
@@ -63,6 +64,8 @@ const FR = {
   fees: "Les frais",
   feesText: (rate: string) =>
     `Retirés dans tous les cas, gain ou perte. Nous supposons ${rate} à l'achat et autant à la vente\u00a0: demandez le vrai tarif.`,
+  feesPlain:
+    "Retirés dans tous les cas, gain ou perte. Demandez la liste complète avant de signer.",
   feesNote: "achat et vente, période moyenne",
 
   monthlyTitle: "Et un peu chaque mois\u00a0?",
@@ -138,6 +141,7 @@ const EN: InvestText = {
   dividends: "Dividends",
   dividendsText:
     "The part of its profit a company pays to its shareholders, if it decides so. The Tunindex already counts them, with the next line.",
+  dividendsPlain: "The part of its profit a company pays to its shareholders, if it decides so.",
   dividendsNote: "included in the next line",
   price: "The price going up, or down",
   priceText:
@@ -147,6 +151,7 @@ const EN: InvestText = {
   fees: "Fees",
   feesText: (rate) =>
     `Taken in every case, gain or loss. We assume ${rate} when buying and the same when selling: ask for the real price list.`,
+  feesPlain: "Taken in every case, gain or loss. Ask for the full list before you sign.",
   feesNote: "buying and selling, average period",
 
   monthlyTitle: "And a little every month?",

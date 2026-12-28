@@ -8,6 +8,7 @@ import { formatDay } from "@/lib/format";
 import type { Language } from "@/lib/types";
 
 import market from "../market/market.module.css";
+import { PrivacyLink } from "../PrivacyLink";
 import { SiteHeader } from "../SiteHeader";
 import { ExchangeContent } from "./ExchangeContent";
 import { Lessons } from "./Lessons";
@@ -67,7 +68,10 @@ export function BourseApp({ apiUrl, fetchImpl }: BourseAppProps) {
         )}
         <Lessons t={t} language={language} />
       </main>
-      <footer className={market.footer}>{t.footer}</footer>
+      <footer className={market.footer}>
+        <p>{t.footer}</p>
+        <PrivacyLink language={language} />
+      </footer>
     </div>
   );
 }

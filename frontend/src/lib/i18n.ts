@@ -42,6 +42,8 @@ export interface Messages {
   readonly toPlans: string;
   readonly howTitle: string;
   readonly howSteps: readonly string[];
+  /** Third step on a site without AI. */
+  readonly howCheck: string;
   readonly howMore: string;
   readonly route: RouteText;
   readonly steps: Readonly<Record<string, string>>;
@@ -113,6 +115,7 @@ const FR: Messages = {
     "Un calculateur sans IA construit deux plans, Prudent et Croissance, et les teste sur l'historique.",
     "Deux agents IA discutent des plans ; un contrôle vérifie que chaque chiffre vient du calculateur.",
   ],
+  howCheck: "La réponse, écrite sans IA, ne contient que des chiffres du calculateur.",
   howMore: "Voir le trajet complet",
   route: {
     title: "Du message aux deux plans",
@@ -236,6 +239,7 @@ const EN: Messages = {
     "A calculator with no AI builds two plans, Cautious and Growth, and tests them on past data.",
     "Two AI agents discuss the plans; a check makes sure every number comes from the calculator.",
   ],
+  howCheck: "The answer, written without AI, only contains the calculator's figures.",
   howMore: "See the full path",
   route: {
     title: "From your message to two plans",

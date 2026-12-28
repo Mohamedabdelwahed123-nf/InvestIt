@@ -12,6 +12,7 @@ const PAGES = [
   { path: "/", ready: "Total versé" },
   { path: "/prix", ready: "Dans l'actualité" },
   { path: "/bourse", ready: "Votre portefeuille fictif" },
+  { path: "/confidentialite", ready: "Confidentialité" },
 ];
 const MIN_TARGET_PX = 44;
 const MIN_INPUT_FONT_PX = 16;
