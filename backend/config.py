@@ -89,6 +89,10 @@ class Settings(BaseSettings):
         default=ROOT / "backend" / "data" / "market.db",
         description="SQLite file of the price watch (everyday prices, news, votes).",
     )
+    bourse_db: Path = Field(
+        default=ROOT / "backend" / "data" / "bourse.db",
+        description="SQLite file of the Tunis exchange (closing prices and company news).",
+    )
     cors_origins: list[str] = Field(
         default=["http://localhost:3000"],
         description='Allowed browser origins, JSON list, e.g. ["http://localhost:3000"].',

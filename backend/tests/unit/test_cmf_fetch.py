@@ -130,5 +130,5 @@ def test_download_keeps_going_after_a_failed_file(tmp_path: Path) -> None:
 
 
 def test_user_agent_is_generic() -> None:
-    assert "invesit" in cmf_fetch.USER_AGENT
+    assert "invesit" not in cmf_fetch.USER_AGENT.lower(), "the project stays unnamed"
     assert "@" not in cmf_fetch.USER_AGENT

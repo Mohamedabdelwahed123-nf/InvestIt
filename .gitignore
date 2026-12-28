@@ -230,3 +230,6 @@ backend/data/real/
 
 # Everyday prices, news and votes (built by backend.market.refresh)
 backend/data/market.db*
+
+# Exchange prices and company news (built by backend.bourse.refresh)
+backend/data/bourse.db*
