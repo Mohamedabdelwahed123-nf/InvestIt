@@ -49,7 +49,8 @@ Lance l'API et le site sans Docker ni clé : le modèle local répond (Ollama), 
 hors ligne. Ce qui est dans `.env` est toujours prioritaire.
 
 Status: backend complete (Days 1–10); website (Day 11); free local AI through Ollama (Day 12);
-real CMF fund prices and everyday prices (Day 13).
+real CMF fund prices and everyday prices (Day 13); Tunis exchange (Day 14); Investir page for
+phones, with ten years of the Tunindex (Day 15).
 
 ## Website / Site web
 FR — Un chat en français (anglais en un clic) : il pose les questions, puis affiche les deux plans,
@@ -60,11 +61,20 @@ EN — A chat in French (English one click away): it asks the questions, then sh
 bad / average / good chart, the cited sources and, always last, the disclaimer. The website never
 computes a number; it only formats the calculator's.
 
+FR — La page « Investir » montre aussi, à part, le même montant dans le Tunindex (pire période
+comprise), d'où viennent les gains et les pertes, un simulateur de versement mensuel et les étapes
+pour commencer, avec leurs sources officielles. La ligne en fond de page est le vrai Tunindex.
+
+EN — The "Invest" page also shows, apart, the same amount in the Tunindex (worst period included),
+where gains and losses come from, a monthly saving simulator and the steps to really start, with
+their official sources. The line behind the page is the real Tunindex.
+
 ```bash
 make api-demo            # terminal 1: backend on :8000, no Docker, no API key
 make web                 # terminal 2: http://localhost:3000
 make web-test            # lint, types, unit/component tests with coverage
-make web-e2e             # full conversation in Chromium (desktop + mobile)
+make web-e2e             # all pages in Chromium (desktop, Android size) and WebKit (iPhone size)
+                         # first time: cd frontend && npx playwright install chromium webkit
 make web-demo            # records a demo video: frontend/demo-output/invesit-demo.webm
 ```
 Details: `frontend/README.md`.
@@ -111,6 +121,8 @@ make bourse    # prices + company news; about 20 minutes the first time (make de
   putting these prices online, ask IlBoursa or the exchange for permission.**
 - **Orders:** executed at the last known closing price, with 1% of fees per order. This rate is an
   assumption: the broker's part is negotiable. Dividends are not counted.
+- **Ten years of the Tunindex:** downloaded once, a few minutes. The index counts dividends but no
+  fees. Results come from overlapping past periods: the page says how many follow one another.
 - **Checks:** a price far from both the day before and the day after is left out as a misprint; a
   share not traded for 30 days cannot be ordered.
 - **Private:** orders and alerts stay in the visitor's browser. Alerts are checked when the page is
@@ -209,6 +221,8 @@ With curl: `curl -N -X POST localhost:8000/chat -H 'Content-Type: application/js
 | `GET /market/news?direction=&product=` | headlines of the last 60 days |
 | `POST /market/votes`, `POST /market/suggestions` | one vote (up, down, same, missing); a missing product |
 | `GET /bourse`, `GET /bourse/stocks/{ticker}` | last session, every share; one share with its year |
+| `GET /bourse/index` | the index over ten years, thinned to be drawn |
+| `POST /bourse/past` | an amount paid once or every month, replayed on the past periods |
 | `GET /bourse/news?limit=` | company headlines of the last 90 days |
 | `POST /bourse/portfolio`, `POST /bourse/alerts` | compute pretend orders; check price alerts (nothing is stored) |
 | `GET /health` | status, checkpointer and data mode |
