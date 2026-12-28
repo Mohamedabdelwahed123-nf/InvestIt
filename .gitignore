@@ -233,3 +233,6 @@ backend/data/market.db*
 
 # Exchange prices and company news (built by backend.bourse.refresh)
 backend/data/bourse.db*
+
+# Copies of the votes (make deploy-backup)
+backups/

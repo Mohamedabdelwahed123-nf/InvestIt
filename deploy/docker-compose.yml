@@ -1,0 +1,100 @@
+# The public site on one server. Guide: docs/DEPLOY.md
+name: invesit-site
+
+x-api: &api
+  image: invesit-api
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: &logging
+    options: { max-size: 10m, max-file: "3" }
+  volumes:
+    - data:/data
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  environment:
+    APP_ENV: prod
+    API_DATA: cmf
+    CHECKPOINTER: memory
+    MARKET_DB: /data/market.db
+    BOURSE_DB: /data/bourse.db
+    CORS_ORIGINS: "[]"
+    EXCHANGE_ENABLED: ${EXCHANGE_ENABLED:-false}
+    LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+    LLM_MODEL: ${LLM_MODEL:-}
+    LLM_MODEL_CHEAP: ${LLM_MODEL_CHEAP:-}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+    MAX_CHATS: ${MAX_CHATS:-4}
+
+services:
+  api:
+    <<: *api
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    mem_limit: 1500m
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  # Every evening: news, wholesale prices, fund prices (and the exchange when it is allowed).
+  refresh:
+    <<: *api
+    command: [python, -m, backend.jobs]
+    mem_limit: 1000m
+    depends_on: [api]
+
+  web:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_SITE_URL: https://${SITE_ADDRESS:?set SITE_ADDRESS in deploy/.env}
+        NEXT_PUBLIC_EXCHANGE_ENABLED: ${EXCHANGE_ENABLED:-false}
+        NEXT_PUBLIC_LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+        NEXT_PUBLIC_OWNER: ${SITE_OWNER:-}
+        NEXT_PUBLIC_CONTACT: ${SITE_CONTACT:-}
+    image: invesit-web
+    restart: unless-stopped
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:

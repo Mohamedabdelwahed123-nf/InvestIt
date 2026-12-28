@@ -10,7 +10,8 @@ import styles from "./invest.module.css";
 import { PastStatus } from "./PastStatus";
 
 interface GainSourcesProps {
-  readonly past: UsePast;
+  /** Null on a site that may not show the exchange: explanations only. */
+  readonly past: UsePast | null;
   /** True until the conversation gave the reader's own amount. */
   readonly isExample: boolean;
   readonly language: Language;
@@ -19,8 +20,8 @@ interface GainSourcesProps {
 /** Interest, dividends, price moves and fees, written like the lines of an account statement. */
 export function GainSources({ past, isExample, language }: GainSourcesProps) {
   const t = INVEST_TEXT[language];
-  const { state } = past;
-  const hasRows = state.status === "ready" && state.past.rows.length > 0;
+  const state = past?.state;
+  const hasRows = state?.status === "ready" && state.past.rows.length > 0;
   return (
     <section className={styles.section} aria-labelledby="gains-title">
       <div className={styles.head}>
@@ -35,13 +36,17 @@ export function GainSources({ past, isExample, language }: GainSourcesProps) {
           </p>
         )}
       </div>
-      {hasRows ? <Statement past={state.past} t={t} language={language} /> : <PastStatus past={past} t={t} />}
+      {past && !hasRows ? (
+        <PastStatus past={past} t={t} />
+      ) : (
+        <Statement past={hasRows ? state.past : null} t={t} language={language} />
+      )}
     </section>
   );
 }
 
 interface StatementProps {
-  readonly past: Past;
+  readonly past: Past | null;
   readonly t: InvestText;
   readonly language: Language;
 }
@@ -51,6 +56,7 @@ function gainOf(past: Past, key: "index" | "funds", label: PastOutcome["label"])
 }
 
 function Statement({ past, t, language }: StatementProps) {
+  if (!past) return <Explanations t={t} />;
   const amount = (value: string | undefined, note: string) =>
     value !== undefined && <Amount value={value} note={note} language={language} />;
   const interest = gainOf(past, "funds", "average");
@@ -78,10 +84,22 @@ function Statement({ past, t, language }: StatementProps) {
   );
 }
 
+/** The same lines without any figure. */
+function Explanations({ t }: { readonly t: InvestText }) {
+  return (
+    <dl className={styles.statement} data-plain>
+      <Line title={t.interest} text={t.interestText} />
+      <Line title={t.dividends} text={t.dividendsPlain} />
+      <Line title={t.price} text={t.priceText} />
+      <Line title={t.fees} text={t.feesPlain} />
+    </dl>
+  );
+}
+
 interface LineProps {
   readonly title: string;
   readonly text: string;
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }
 
 function Line({ title, text, children }: LineProps) {
@@ -89,7 +107,7 @@ function Line({ title, text, children }: LineProps) {
     <div>
       <dt>{title}</dt>
       <dd>{text}</dd>
-      <dd className={styles.amounts}>{children}</dd>
+      {children && <dd className={styles.amounts}>{children}</dd>}
     </div>
   );
 }

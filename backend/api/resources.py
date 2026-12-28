@@ -28,6 +28,8 @@ from backend.calculator.service import (
     load_sample_repository,
 )
 from backend.config import Settings
+from backend.data.cmf_vl import REAL_DIR
+from backend.data.live import LiveRepository
 from backend.db.repository import FundRepository
 from backend.market.service import MarketService
 from backend.market.store import MarketStore
@@ -70,7 +72,7 @@ def fund_repository(settings: Settings) -> FundRepository:
     if settings.api_data == "sample":
         return load_sample_repository()
     if settings.api_data == "cmf":
-        return load_cmf_repository()
+        return LiveRepository(REAL_DIR / "nav_prices.csv", load_cmf_repository)
     from backend.db.repository import SqlFundRepository
     from backend.db.session import make_engine, make_session_factory
 
@@ -97,11 +99,14 @@ async def production_resources(settings: Settings) -> AsyncIterator[ApiResources
             judge_llm=make_judge_llm(settings),
         )
         funds = fund_repository(settings)
+        current = funds.current if isinstance(funds, LiveRepository) else lambda: funds
         yield ApiResources(
             graph=graph,
             calculator=CalculatorService(funds),
             checkpointer=settings.checkpointer,
             data=settings.api_data,
             market=MarketService(MarketStore(settings.market_db)),
-            bourse=BourseService(BourseStore(settings.bourse_db), lambda: funds),
+            bourse=BourseService(BourseStore(settings.bourse_db), current)
+            if settings.exchange_enabled
+            else None,
         )

@@ -3,7 +3,6 @@
 from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from decimal import Decimal
-from functools import cached_property
 
 from backend.bourse import figures, past
 from backend.bourse import portfolio as core
@@ -76,10 +75,15 @@ def _reached(alert: AlertIn, quotes: Sequence[Quote]) -> PointOut | None:
 class BourseService:
     def __init__(self, store: BourseStore, funds: Callable[[], FundRepository]) -> None:
         self._store, self._repository = store, funds
+        self._bond_funds: tuple[FundRepository, figures.BondFunds] | None = None
 
-    @cached_property
+    @property
     def _funds(self) -> figures.BondFunds:
-        return figures.BondFunds(self._repository())  # read once, on the first comparison
+        """Computed on the first comparison, and again when the daily job brings new prices."""
+        repository = self._repository()
+        if self._bond_funds is None or self._bond_funds[0] is not repository:
+            self._bond_funds = (repository, figures.BondFunds(repository))
+        return self._bond_funds[1]
 
     @property
     def _is_sample(self) -> bool:

@@ -1,0 +1,70 @@
+/* Plain text pages: privacy, page not found, unexpected error. */
+
+.privacyLink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--touch);
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.privacyLink:hover { text-decoration-thickness: 2px; }
+
+.page {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+  padding: var(--space-6) var(--gutter) var(--space-8);
+}
+
+.page h1 {
+  max-width: 20ch;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.page p { max-width: 65ch; text-wrap: pretty; }
+.intro { font-size: 1.125rem; }
+
+.sections { border-bottom: 1px solid var(--rule-strong); }
+
+.sections section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-2) var(--space-6);
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.sections h2 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 500; line-height: 1.2; }
+.sections p { color: var(--ink-2); }
+.sections a { color: var(--accent); overflow-wrap: anywhere; }
+
+.alone { min-height: 100dvh; align-content: center; }
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action:hover { background: var(--accent-strong); }
+
+@media (max-width: 700px) {
+  .sections section { grid-template-columns: minmax(0, 1fr); }
+}

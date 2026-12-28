@@ -223,10 +223,12 @@ def write_csvs(data: Dataset, out_dir: Path) -> None:
         ("funds.csv", FUND_COLUMNS, data.funds),
         ("nav_prices.csv", NAV_COLUMNS, data.navs),
     ):
-        with (out_dir / name).open("w", encoding="utf-8", newline="") as handle:
+        partial = out_dir / f"{name}.partial"
+        with partial.open("w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
+        partial.replace(out_dir / name)  # a running API never reads half a file
 
 
 def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover - reads the local cache

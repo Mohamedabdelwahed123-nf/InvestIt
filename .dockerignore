@@ -1,0 +1,13 @@
+# Only the API's code goes in its image: no data, no secrets, no website.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!backend
+backend/tests
+backend/data/raw
+backend/data/real
+backend/data/*.db*
+**/__pycache__
+**/.env*

@@ -8,6 +8,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { usePast } from "@/hooks/usePast";
 import type { IndexCurve } from "@/lib/bourse";
 import { BourseClient } from "@/lib/bourseClient";
+import { AI, HAS_EXCHANGE } from "@/lib/features";
 import { formatDay } from "@/lib/format";
 import { MESSAGES } from "@/lib/i18n";
 import { INVEST_TEXT } from "@/lib/investText";
@@ -21,10 +22,12 @@ import { IndexBackdrop } from "./invest/IndexBackdrop";
 import invest from "./invest/invest.module.css";
 import { MonthlySaving } from "./invest/MonthlySaving";
 import { StartSteps } from "./invest/StartSteps";
+import { PrivacyLink } from "./PrivacyLink";
 import { Results } from "./Results";
 import { RouteStory } from "./RouteStory";
 import { SiteHeader } from "./SiteHeader";
 
+const HAS_AI = AI !== "off";
 const EXAMPLE = { amount: "1000", months: 12, every_month: false } as const;
 
 interface InvesitAppProps {
@@ -44,8 +47,8 @@ export function InvesitApp({ apiUrl, fetchImpl, dataFetch }: InvesitAppProps) {
   const [language, setLanguage] = useLanguage();
   const { state, send, reset } = useChat(apiUrl, fetchImpl);
   const client = useMemo(() => new BourseClient(apiUrl, dataFetch), [apiUrl, dataFetch]);
-  const curve = useIndexCurve(client);
-  const past = usePast(client, requestOf(state.answer));
+  const curve = useIndexCurve(HAS_EXCHANGE ? client : null);
+  const past = usePast(client, HAS_EXCHANGE ? requestOf(state.answer) : null);
   const t = MESSAGES[language];
 
   return (
@@ -71,7 +74,7 @@ export function InvesitApp({ apiUrl, fetchImpl, dataFetch }: InvesitAppProps) {
               <Results
                 answer={state.answer}
                 language={language}
-                exchange={<ExchangeBlock past={past} language={language} />}
+                exchange={HAS_EXCHANGE && <ExchangeBlock past={past} language={language} />}
               />
             ) : (
               <HowItWorks language={language} />
@@ -79,11 +82,15 @@ export function InvesitApp({ apiUrl, fetchImpl, dataFetch }: InvesitAppProps) {
           </div>
         </div>
         <div className={invest.learn}>
-          <GainSources past={past} isExample={!state.answer?.plans} language={language} />
-          <MonthlySaving client={client} language={language} />
+          <GainSources
+            past={HAS_EXCHANGE ? past : null}
+            isExample={!state.answer?.plans}
+            language={language}
+          />
+          {HAS_EXCHANGE && <MonthlySaving client={client} language={language} />}
           <StartSteps language={language} />
         </div>
-        <RouteStory language={language} />
+        {HAS_AI && <RouteStory language={language} />}
       </main>
       <Footer curve={curve} language={language} />
     </div>
@@ -96,13 +103,15 @@ function HowItWorks({ language }: { readonly language: Language }) {
     <section className={styles.how} aria-labelledby="how-title">
       <h2 id="how-title">{t.howTitle}</h2>
       <ol>
-        {t.howSteps.map((step) => (
+        {(HAS_AI ? t.howSteps : [...t.howSteps.slice(0, 2), t.howCheck]).map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <a className={styles.howMore} href="#route">
-        {t.howMore} <span aria-hidden="true">↓</span>
-      </a>
+      {HAS_AI && (
+        <a className={styles.howMore} href="#route">
+          {t.howMore} <span aria-hidden="true">↓</span>
+        </a>
+      )}
     </section>
   );
 }
@@ -121,6 +130,7 @@ function Footer({ curve, language }: FooterProps) {
     <footer className={invest.footer}>
       {curve && <p>{legend}</p>}
       <p>{t.footer}</p>
+      <PrivacyLink language={language} />
     </footer>
   );
 }

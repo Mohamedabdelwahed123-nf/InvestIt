@@ -5,6 +5,7 @@ import { useMarket } from "@/hooks/useMarket";
 import { formatDay } from "@/lib/format";
 import { MARKET_TEXT } from "@/lib/marketText";
 
+import { PrivacyLink } from "../PrivacyLink";
 import { SiteHeader } from "../SiteHeader";
 import styles from "./market.module.css";
 import { NewsFront } from "./NewsFront";
@@ -71,7 +72,10 @@ export function MarketApp({ apiUrl, fetchImpl }: MarketAppProps) {
           </>
         )}
       </main>
-      <footer className={styles.footer}>{t.footer}</footer>
+      <footer className={styles.footer}>
+        <p>{t.footer}</p>
+        <PrivacyLink language={language} />
+      </footer>
     </div>
   );
 }

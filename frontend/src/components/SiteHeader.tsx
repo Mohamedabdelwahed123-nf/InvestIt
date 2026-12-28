@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 
+import { HAS_EXCHANGE } from "@/lib/features";
 import { MESSAGES } from "@/lib/i18n";
 import type { Language } from "@/lib/types";
 
 import styles from "./chat.module.css";
 
 interface SiteHeaderProps {
-  readonly page: "invest" | "prices" | "bourse";
+  readonly page: "invest" | "prices" | "bourse" | "privacy";
   readonly language: Language;
   readonly onLanguage: (next: Language) => void;
   /** Extra buttons, before the language switch. */
@@ -42,9 +43,11 @@ export function SiteHeader({ page, language, onLanguage, children }: SiteHeaderP
         <Link href="/prix" aria-current={page === "prices" ? "page" : undefined}>
           {t.navPrices}
         </Link>
-        <Link href="/bourse" aria-current={page === "bourse" ? "page" : undefined}>
-          {t.navBourse}
-        </Link>
+        {HAS_EXCHANGE && (
+          <Link href="/bourse" aria-current={page === "bourse" ? "page" : undefined}>
+            {t.navBourse}
+          </Link>
+        )}
       </nav>
       <div className={styles.actions}>
         {children}

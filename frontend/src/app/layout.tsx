@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, IBM_Plex_Sans } from "next/font/google";
 
+import { SITE_URL } from "@/lib/features";
+
 import "./globals.css";
 
 // Display serif for headings and numbers in titles; a sober grotesque for text and data.
@@ -19,6 +21,8 @@ const text = IBM_Plex_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  openGraph: { siteName: "Invesit", locale: "fr_TN", type: "website" },
   title: "Invesit — estimation éducative, pas un conseil",
   description:
     "Assistant éducatif pour les épargnants tunisiens : deux plans, Prudent et Croissance, " +
