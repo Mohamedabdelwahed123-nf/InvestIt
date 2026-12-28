@@ -7,7 +7,7 @@ count separately: use a shared store (e.g. Redis) or the reverse proxy then.
 import math
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -28,7 +28,9 @@ class SlidingWindowLimiter:
         self._clock = clock
         self._hits: dict[str, deque[float]] = {}
 
-    def _prune(self, now: float) -> None:
+    def prune(self) -> None:
+        """Forget the addresses that no longer count."""
+        now = self._clock()
         for key in [k for k, hits in self._hits.items() if now - hits[-1] >= self.window]:
             del self._hits[key]
 
@@ -36,7 +38,7 @@ class SlidingWindowLimiter:
         """Record a hit; return 0 if allowed, else the seconds to wait before retrying."""
         now = self._clock()
         if len(self._hits) > 10_000:
-            self._prune(now)
+            self.prune()
         hits = self._hits.setdefault(key, deque())
         while hits and now - hits[0] >= self.window:
             hits.popleft()
@@ -49,16 +51,28 @@ class SlidingWindowLimiter:
 class RateLimitMiddleware:
     """Pure ASGI middleware (does not buffer SSE streams)."""
 
-    def __init__(self, app: ASGIApp, limiter: SlidingWindowLimiter) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        limiter: SlidingWindowLimiter,
+        extra: Mapping[str, SlidingWindowLimiter] | None = None,
+    ) -> None:
         self.app = app
         self.limiter = limiter
+        self.extra = extra or {}  # path -> a second, slower limit
+
+    def _wait(self, scope: Scope) -> float:
+        client = scope.get("client")
+        key = client[0] if client else "unknown"
+        wait = self.limiter.hit(key)
+        extra = self.extra.get(scope["path"])
+        return wait or (extra.hit(key) if extra else 0.0)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["path"] in EXEMPT_PATHS:
             await self.app(scope, receive, send)
             return
-        client = scope.get("client")
-        wait = self.limiter.hit(client[0] if client else "unknown")
+        wait = self._wait(scope)
         if wait:
             response = JSONResponse(
                 fail("rate_limited", "Too many requests. Please wait a moment."),

@@ -73,7 +73,9 @@ def make_llm(role: Role = "strong", settings: Settings | None = None) -> BaseCha
     if provider == "fake":
         from backend.agents.offline import OfflineChatModel
 
-        return OfflineChatModel()
+        # An empty draft makes the graph use its template, written by code from the figures:
+        # visitors never read a technical message.
+        return OfflineChatModel(reply="") if settings.app_env == "prod" else OfflineChatModel()
     model = model_name(role, settings)
     if not model:
         raise LLMConfigError(f"LLM_MODEL must be set when LLM_PROVIDER={provider}")

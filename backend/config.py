@@ -5,9 +5,9 @@ Secrets are never hard-coded: copy .env.example to .env and fill in the values.
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,6 +93,17 @@ class Settings(BaseSettings):
         default=ROOT / "backend" / "data" / "bourse.db",
         description="SQLite file of the Tunis exchange (closing prices and company news).",
     )
+    exchange_enabled: bool = Field(
+        default=True,
+        description="Serve the Tunis exchange prices. Off on a public site until IlBoursa or the "
+        "exchange allows it.",
+    )
+    max_chats: int = Field(
+        default=4,
+        ge=1,
+        description="Conversation turns computed at the same time (each one starts a calculator "
+        "process); the others wait.",
+    )
     cors_origins: list[str] = Field(
         default=["http://localhost:3000"],
         description='Allowed browser origins, JSON list, e.g. ["http://localhost:3000"].',
@@ -119,6 +130,17 @@ class Settings(BaseSettings):
     langfuse_host: str = "http://localhost:3001"
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
+
+    @model_validator(mode="after")
+    def _keep_public_promises(self) -> Self:
+        """The site says its prices are real and that conversations are never written to a disk."""
+        if self.app_env == "prod" and self.api_data == "sample":
+            raise ValueError("APP_ENV=prod cannot serve the SAMPLE funds: set API_DATA=cmf or db")
+        if self.app_env == "prod" and self.checkpointer != "memory":
+            raise ValueError("APP_ENV=prod keeps conversations in memory: set CHECKPOINTER=memory")
+        if self.app_env == "prod" and self.langfuse_enabled:
+            raise ValueError("APP_ENV=prod does not record conversations: empty LANGFUSE_* keys")
+        return self
 
     @property
     def langfuse_enabled(self) -> bool:

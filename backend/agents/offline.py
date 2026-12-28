@@ -98,6 +98,8 @@ def offline_intake(messages: list[BaseMessage]) -> IntakeExtraction:
 
 
 class OfflineChatModel(BaseChatModel):
+    reply: str = OFFLINE_REPLY
+
     @property
     def _llm_type(self) -> str:
         return "offline-fake"
@@ -109,7 +111,7 @@ class OfflineChatModel(BaseChatModel):
         run_manager: Any = None,
         **kwargs: Any,
     ) -> ChatResult:
-        return ChatResult(generations=[ChatGeneration(message=AIMessage(OFFLINE_REPLY))])
+        return ChatResult(generations=[ChatGeneration(message=AIMessage(self.reply))])
 
     def with_structured_output(
         self, schema: dict | type, **kwargs: Any
