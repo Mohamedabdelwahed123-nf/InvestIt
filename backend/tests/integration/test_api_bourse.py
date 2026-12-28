@@ -46,6 +46,13 @@ async def test_the_session_with_its_moves(res) -> None:
     assert "PX1" not in {s["ticker"] for s in data["stocks"]}
 
 
+async def test_the_session_shows_one_year_of_a_longer_index(res, store) -> None:
+    store.save_quotes([Quote("PX1", date(2016, 10, 4), Decimal("5360.09"), 0)])
+    history = (await _get(res, "/bourse"))["index"]["history"]
+    assert date.fromisoformat(history[0]["day"]) >= date(2024, 11, 20)
+    assert len(history) > 200
+
+
 async def test_no_data_yet(tools, sample_repo, tmp_path) -> None:
     service = BourseService(BourseStore(tmp_path / "empty.db"), lambda: sample_repo)
     res = resources(ScriptedChatModel(responses=[]), tools, sample_repo, bourse=service)
@@ -134,3 +141,75 @@ async def test_unknown_share_and_missing_service(res, tools, sample_repo) -> Non
 def test_the_demo_needs_a_path(tmp_path) -> None:
     assert demo.main(["--db", str(tmp_path / "d.db")]) == 0
     assert BourseStore(tmp_path / "d.db").source() == "SAMPLE"
+
+
+# --- Amounts replayed on the past ---
+async def _past(res, **change) -> dict:
+    async with api(res) as c:
+        body = {"amount": "1000", "months": 12} | change
+        return (await c.post("/bourse/past", json=body)).json()["data"]
+
+
+async def test_one_amount_on_the_past_of_the_index(res) -> None:
+    data = await _past(res)
+    assert (data["source"], data["reason"]) == ("SAMPLE", None)
+    rows = {r["key"]: r for r in data["rows"]}
+    assert set(rows) == {"index", "index_common", "funds"}
+    index = rows["index"]
+    assert [o["label"] for o in index["outcomes"]] == ["bad", "average", "good"]
+    values = [Decimal(o["final_value"]) for o in (index["worst"], *index["outcomes"])]
+    assert values == sorted(values)
+    assert 0 < index["losing_count"] < index["window_count"]
+    assert Decimal(data["fall"]["rate"]) < 0
+    average = Decimal(index["outcomes"][1]["final_value"])
+    assert data["fees"]["buy"] == "10.000"
+    assert abs(Decimal(data["fees"]["sell"]) - average / 100) < Decimal("0.001")
+
+
+async def test_funds_and_index_are_compared_on_the_same_periods(res) -> None:
+    rows = {r["key"]: r for r in (await _past(res, every_month=True, amount="50"))["rows"]}
+    same = ("start", "end", "window_count")
+    assert [rows["funds"][k] for k in same] == [rows["index_common"][k] for k in same]
+    assert rows["index"]["window_count"] > rows["funds"]["window_count"]
+    first = rows["index"]["outcomes"][0]
+    assert Decimal(first["final_value"]) - Decimal(first["gain"]) == 600
+
+
+async def test_long_durations_keep_only_the_index(res) -> None:
+    assert [r["key"] for r in (await _past(res, months=60))["rows"]] == ["index"]
+    long = await _past(res, months=360)
+    assert (long["reason"], long["rows"], long["fees"]) == ("too_short", [], None)
+
+
+async def test_no_past_without_prices_or_with_mixed_ones(res, store, tools, sample_repo, tmp_path):
+    store.save_stocks([], source="IlBoursa")
+    mixed = await _past(res)
+    assert (mixed["reason"], mixed["rows"]) == ("mixed_data", [])
+    service = BourseService(BourseStore(tmp_path / "empty.db"), lambda: sample_repo)
+    empty = resources(ScriptedChatModel(responses=[]), tools, sample_repo, bourse=service)
+    assert (await _past(empty))["reason"] == "no_data"
+    assert (await _get(empty, "/bourse/index"))["points"] == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"amount": "0"},
+        {"amount": "1.2345"},
+        {"amount": "NaN"},
+        {"months": 0},
+        {"months": 361},
+        {"x": 1},
+    ],
+)
+async def test_bad_amounts_on_the_past(res, change: dict) -> None:
+    async with api(res) as c:
+        answer = await c.post("/bourse/past", json={"amount": "1000", "months": 12} | change)
+    assert answer.status_code == 422
+
+
+async def test_the_drawn_curve_is_light_and_ends_today(res) -> None:
+    curve = await _get(res, "/bourse/index")
+    assert 200 < len(curve["points"]) < 300
+    session = (await _get(res, "/bourse"))["session"]
+    assert curve["points"][-1]["day"] == session

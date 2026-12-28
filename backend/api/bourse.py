@@ -14,6 +14,9 @@ from backend.bourse.schemas import (
     AlertsIn,
     CompanyNewsOut,
     ExchangeOut,
+    IndexCurveOut,
+    PastIn,
+    PastOut,
     PortfolioIn,
     PortfolioOut,
     StockDetailOut,
@@ -38,6 +41,18 @@ Service = Annotated[BourseService, Depends(_service)]
 def exchange(service: Service) -> Envelope[ExchangeOut]:
     """Latest session: index, largest moves and every listed share."""
     return ok(service.exchange())
+
+
+@router.get("/index")
+def index_curve(service: Service) -> Envelope[IndexCurveOut]:
+    """The index over its whole history (up to ten years), thinned to be drawn."""
+    return ok(service.index_curve())
+
+
+@router.post("/past")
+def past(body: PastIn, service: Service) -> Envelope[PastOut]:
+    """An amount paid once or every month: bad, average and good results of the past periods."""
+    return ok(service.past(body))
 
 
 @router.get("/news")

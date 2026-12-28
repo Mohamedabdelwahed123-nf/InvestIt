@@ -6,7 +6,8 @@ Demo without Docker or an API key: CHECKPOINTER=memory API_DATA=sample LLM_PROVI
 Routes: POST /chat (SSE), GET /funds, GET /funds/{fund_id}/stats, GET /health,
 GET /market, GET /market/news, POST /market/votes, POST /market/suggestions (everyday prices).
 GET /bourse, GET /bourse/news, GET /bourse/stocks/{ticker}, POST /bourse/portfolio,
-POST /bourse/alerts (Tunis stock exchange, pretend portfolio).
+POST /bourse/alerts (Tunis stock exchange, pretend portfolio), GET /bourse/index,
+POST /bourse/past (ten years of the index, an amount replayed on past periods).
 """
 
 import time
