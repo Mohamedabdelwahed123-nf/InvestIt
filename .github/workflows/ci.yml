@@ -98,3 +98,41 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report
           retention-days: 7
+
+  # The public site as docs/DEPLOY.md starts it, with SAMPLE prices and a test certificate.
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SITE_ADDRESS: localhost
+      SITE: docker compose -f deploy/docker-compose.yml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the images
+        run: make deploy-build
+      - name: Put the SAMPLE prices where the real ones go
+        run: >-
+          $SITE run --rm --no-deps refresh
+          cp backend/data/sample/funds.csv backend/data/sample/nav_prices.csv backend/data/real/
+      - name: Start (without the evening refresh, which reads other sites)
+        run: $SITE up -d --wait api web caddy
+      - name: Check from outside
+        run: bash deploy/check.sh https://localhost -k
+      - name: The exchange is hidden, the API has no other door, nothing runs as root
+        run: |
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://localhost/api/bourse)" = 404
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://localhost/bourse)" = 404
+          if curl -s --max-time 3 http://localhost:8000/health; then exit 1; fi
+          test "$($SITE exec -T api id -u)" != 0
+          test "$($SITE exec -T web id -u)" != 0
+      - name: Backup of the votes
+        run: make deploy-backup && head -c 15 backups/market-*.db | grep -q "SQLite format 3"
+      - name: A visitor cannot choose the address that is counted
+        run: |
+          for i in $(seq 130); do
+            code=$(curl -ks -o /dev/null -w '%{http_code}' \
+              -H "X-Forwarded-For: 10.0.0.$i" https://localhost/api/funds)
+          done
+          test "$code" = 429
+      - name: Messages of the containers
+        if: failure()
+        run: $SITE logs --tail 100

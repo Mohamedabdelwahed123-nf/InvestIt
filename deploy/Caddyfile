@@ -1,0 +1,20 @@
+# The only door to the site. Caddy gets and renews the HTTPS certificate by itself.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+
+	# Caddy replaces X-Forwarded-For, so the limits count the visitor's real address.
+	handle_path /api/* {
+		request_body {
+			max_size 64KB
+		}
+		header X-Content-Type-Options nosniff
+		header Cache-Control no-store
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
