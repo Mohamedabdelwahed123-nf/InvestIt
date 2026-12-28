@@ -97,3 +97,7 @@ export function toChartNumber(value: string): number {
   assertDecimal(value);
   return Number(value);
 }
+
+/** An index level: "19056.66" → "19 056,66". */
+export const formatNumber = (value: string, language: Language): string =>
+  format(value, language, { maximumFractionDigits: RATE_DECIMALS });

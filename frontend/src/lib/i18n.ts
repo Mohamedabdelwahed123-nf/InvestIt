@@ -28,6 +28,7 @@ export interface Messages {
   readonly navLabel: string;
   readonly navSavings: string;
   readonly navPrices: string;
+  readonly navBourse: string;
   readonly languageSwitch: string;
   readonly newConversation: string;
   readonly banner: string;
@@ -91,6 +92,7 @@ const FR: Messages = {
   navLabel: "Rubriques",
   navSavings: "Épargne",
   navPrices: "Prix du quotidien",
+  navBourse: "Bourse",
   languageSwitch: "English",
   newConversation: "Nouvelle conversation",
   banner: "Estimation éducative, pas un conseil. Invesit ne manipule jamais votre argent.",
@@ -213,6 +215,7 @@ const EN: Messages = {
   navLabel: "Sections",
   navSavings: "Savings",
   navPrices: "Everyday prices",
+  navBourse: "Stock exchange",
   languageSwitch: "Français",
   newConversation: "New conversation",
   banner: "Educational estimate, not advice. Invesit never handles your money.",

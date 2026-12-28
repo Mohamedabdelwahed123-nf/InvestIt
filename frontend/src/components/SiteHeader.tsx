@@ -9,18 +9,18 @@ import type { Language } from "@/lib/types";
 import styles from "./chat.module.css";
 
 interface SiteHeaderProps {
-  readonly page: "savings" | "prices";
+  readonly page: "savings" | "prices" | "bourse";
   readonly language: Language;
   readonly onLanguage: (next: Language) => void;
   /** Extra buttons, before the language switch. */
   readonly children?: ReactNode;
 }
 
-/** Name, the two sections of the site and the language switch, the same on every page. */
+/** Name, the sections of the site and the language switch, the same on every page. */
 export function SiteHeader({ page, language, onLanguage, children }: SiteHeaderProps) {
   const t = MESSAGES[language];
   const other = language === "fr" ? "en" : "fr";
-  // The prices page has its own title: only the home page uses the name as its heading.
+  // The other pages have their own title: only the home page uses the name as its heading.
   const Name = page === "savings" ? "h1" : "p";
 
   useEffect(() => {
@@ -41,6 +41,9 @@ export function SiteHeader({ page, language, onLanguage, children }: SiteHeaderP
         </Link>
         <Link href="/prix" aria-current={page === "prices" ? "page" : undefined}>
           {t.navPrices}
+        </Link>
+        <Link href="/bourse" aria-current={page === "bourse" ? "page" : undefined}>
+          {t.navBourse}
         </Link>
       </nav>
       <div className={styles.actions}>
