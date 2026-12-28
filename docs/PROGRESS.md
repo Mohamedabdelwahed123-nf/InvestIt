@@ -707,3 +707,36 @@
 1. **Before going public:** ask IlBoursa or the exchange for permission to show the prices. The
    official site sells its price history.
 2. Replace the 1% fee with a real broker's rate if one is known.
+
+## Day 15 — The Investir page, and phones (2026-12-28)
+
+### What was done
+- **"Épargne" became "Investir"** ("Invest" in English) in the menu and titles.
+- **Ten years of the Tunindex** (2016-10-04 to 2026-12-25, 2,557 sessions), downloaded once.
+- **Third block beside the two plans:** the same amount in the Tunindex. The worst period, the number
+  of losing periods and the deepest fall are as visible as the good result.
+- **Where gains and losses come from:** interest, dividends, price moves and fees, in dinars.
+- **Monthly saving simulator:** bond funds and Tunindex on the same days, then ten years of index.
+- **Seven steps to start in Tunisia**, each with a CMF or exchange link read on 2026-12-28.
+- **Background:** the real index draws itself once, then nothing moves. Still with reduced motion.
+- **Phones:** 44 px targets, 16 px fields, notch margins, a button to the plans after the answer.
+
+### Found and fixed
+- Text typed before the page was ready was erased on iPhone's browser engine.
+- After an answer, the results were wider than a phone screen.
+- IlBoursa refuses 90 days or more across New Year: the history is read by calendar quarters.
+
+### Test results
+- Backend: 776 passed, 17 skipped (no database, no live model), coverage 97%. Ruff clean.
+- Frontend: 153 tests, coverage 95%, types, lint and build OK. E2E 25/25 on desktop, Android size and
+  iPhone size (WebKit), each page at 320, 375, 430 and 844 px.
+- Real data: 1,000 dinars for a year in the index ended below 1,000 in 523 periods out of 2,305.
+
+### Known limits
+- Not tried on a real iPhone: the tests use its browser engine, not its keyboard.
+- Fund prices cover about three years, all of them good for the exchange: the page says so.
+- Over five years no past period lost money, but only two such periods follow one another.
+- Tax rates are not shown: no official page confirmed them.
+
+### Decisions for the owner
+1. The permission for the exchange prices (Day 14) now also covers the ten years of the index.

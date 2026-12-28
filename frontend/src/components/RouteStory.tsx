@@ -32,7 +32,6 @@ export function RouteStory({ language }: RouteStoryProps) {
     <section id="route" ref={sectionRef} className={styles.stage} aria-labelledby="route-title">
       <div className={styles.pin}>
         <header className={styles.head}>
-          <p className={styles.eyebrow}>{t.eyebrow}</p>
           <h2 id="route-title">{t.title}</h2>
           <p className={styles.intro}>{t.intro}</p>
         </header>

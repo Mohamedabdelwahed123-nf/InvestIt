@@ -117,3 +117,55 @@ export interface AlertResult {
   readonly ticker: string;
   readonly reached: Point | null;
 }
+
+/** One amount, paid once or at the start of every month, replayed on the past. */
+export interface PastRequest {
+  readonly amount: string;
+  readonly months: number;
+  readonly every_month: boolean;
+}
+
+export interface PastOutcome {
+  readonly label: "worst" | "bad" | "average" | "good";
+  readonly final_value: string;
+  readonly gain: string;
+  readonly return_rate: string;
+}
+
+/** `index`: every price known. `index_common` and `funds`: only the days both have. */
+export type PastKey = "index" | "index_common" | "funds";
+
+export interface PastRow {
+  readonly key: PastKey;
+  readonly start: string;
+  readonly end: string;
+  readonly window_count: number;
+  /** How many of these periods fit one after the other. */
+  readonly separate_count: number;
+  readonly losing_count: number;
+  readonly worst: PastOutcome;
+  readonly outcomes: readonly PastOutcome[];
+}
+
+export type PastReason = "no_data" | "too_short" | "mixed_data";
+
+export interface Past {
+  readonly source: string;
+  /** Why there are no rows; null when there are. */
+  readonly reason: PastReason | null;
+  /** Everything the saver paid; null when there are no rows. */
+  readonly paid_in: string | null;
+  readonly rows: readonly PastRow[];
+  readonly fees: { readonly rate: string; readonly total: string } | null;
+  readonly fall: {
+    readonly rate: string;
+    readonly peak: string;
+    readonly low: string;
+    readonly recovered: string | null;
+  } | null;
+}
+
+export interface IndexCurve {
+  readonly source: string;
+  readonly points: readonly Point[];
+}

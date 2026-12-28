@@ -49,6 +49,16 @@ export function formatTnd(value: string, language: Language): string {
   return `${amount} TND`;
 }
 
+/** "115.585" → "+115,585 TND": a gain or a loss always has its sign. */
+export function formatSignedTnd(value: string, language: Language): string {
+  const amount = format(value, language, {
+    minimumFractionDigits: TND_DECIMALS,
+    maximumFractionDigits: TND_DECIMALS,
+    signDisplay: "exceptZero",
+  });
+  return `${amount} TND`;
+}
+
 /** A return fraction ("0.057332") as a signed percent: "+5.73%". */
 export function formatRate(value: string, language: Language): string {
   const percent = format(shiftDecimal(value, 2), language, {

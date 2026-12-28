@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import type { ChatState } from "@/hooks/useChat";
+import { useIsReady } from "@/hooks/useIsReady";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { MESSAGES } from "@/lib/i18n";
 import type { Language } from "@/lib/types";
 
@@ -23,6 +25,9 @@ export function ChatPanel({ state, language, onSend }: ChatPanelProps) {
   const logRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const refocusAfterTurn = useRef(false);
+  const isReady = useIsReady();
+  const isTouch = useMediaQuery("(pointer: coarse)");
+  const hasPlans = !!state.answer?.plans;
 
   // Keep the newest message in view inside the scrollable conversation.
   useEffect(() => {
@@ -34,8 +39,10 @@ export function ChatPanel({ state, language, onSend }: ChatPanelProps) {
   useEffect(() => {
     if (state.busy || !refocusAfterTurn.current) return;
     refocusAfterTurn.current = false;
+    // On a phone, focus opens the keyboard over the plans that just arrived.
+    if (hasPlans && isTouch) return;
     inputRef.current?.focus();
-  }, [state.busy]);
+  }, [state.busy, hasPlans, isTouch]);
 
   const submit = (text: string) => {
     if (!text.trim() || state.busy) return;
@@ -96,6 +103,12 @@ export function ChatPanel({ state, language, onSend }: ChatPanelProps) {
         </div>
       )}
 
+      {hasPlans && !state.busy && (
+        <a className={styles.toPlans} href="#plans">
+          {t.toPlans} <span aria-hidden="true">↓</span>
+        </a>
+      )}
+
       <form className={styles.composer} onSubmit={onSubmit}>
         <label htmlFor="message" className={styles.srOnly}>
           {t.placeholder}
@@ -109,7 +122,7 @@ export function ChatPanel({ state, language, onSend }: ChatPanelProps) {
           placeholder={t.placeholder}
           maxLength={MAX_CHARS}
           rows={2}
-          disabled={state.busy}
+          disabled={state.busy || !isReady}
         />
         <button type="submit" className={styles.send} disabled={state.busy || !draft.trim()}>
           {state.busy ? t.sending : t.send}

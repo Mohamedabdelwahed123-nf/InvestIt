@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from backend.bourse.ilboursa import TICKER
 from backend.bourse.portfolio import Side
+from backend.calculator.schemas import AmountTND, Months
 
 MAX_ORDERS = 150  # a request body holds 16 KB
 MAX_ALERTS = 30
@@ -146,3 +147,61 @@ class AlertOut(BaseModel):
 
     ticker: str
     reached: PointOut | None
+
+
+class PastIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount: AmountTND
+    months: Months
+    every_month: bool = Field(default=False, description="Pay `amount` every month, not once.")
+
+
+class PastOutcomeOut(BaseModel):
+    label: Literal["worst", "bad", "average", "good"]
+    final_value: Decimal
+    gain: Decimal
+    return_rate: Decimal
+
+
+class PastRowOut(BaseModel):
+    """`index`: every price known. `index_common` and `funds`: only the days both have."""
+
+    key: Literal["index", "index_common", "funds"]
+    start: dt.date = Field(description="Start of the first period.")
+    end: dt.date = Field(description="End of the last period.")
+    window_count: int = Field(description="One period per trading day: they overlap.")
+    separate_count: int = Field(description="Periods that fit one after the other.")
+    losing_count: int = Field(description="Periods that ended below what was paid in.")
+    worst: PastOutcomeOut
+    outcomes: list[PastOutcomeOut] = Field(description="10th, 50th and 90th percentiles.")
+
+
+class FeesOut(BaseModel):
+    rate: Decimal = Field(description="Assumption, per order.")
+    buy: Decimal
+    sell: Decimal
+    total: Decimal
+
+
+class FallOut(BaseModel):
+    rate: Decimal
+    peak: dt.date
+    low: dt.date
+    recovered: dt.date | None
+
+
+class PastOut(BaseModel):
+    source: str
+    reason: Literal["no_data", "too_short", "mixed_data"] | None = None
+    paid_in: Decimal | None = None
+    rows: list[PastRowOut] = []
+    fees: FeesOut | None = None
+    fall: FallOut | None = Field(
+        default=None, description="Deepest fall of the index over its whole history."
+    )
+
+
+class IndexCurveOut(BaseModel):
+    source: str
+    points: list[PointOut]

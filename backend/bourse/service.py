@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from functools import cached_property
 
-from backend.bourse import figures
+from backend.bourse import figures, past
 from backend.bourse import portfolio as core
 from backend.bourse.ilboursa import INDEX, Quote, page_url
 from backend.bourse.schemas import (
@@ -13,8 +13,11 @@ from backend.bourse.schemas import (
     AlertOut,
     CompanyNewsOut,
     ExchangeOut,
+    IndexCurveOut,
     IndexOut,
     OrderIn,
+    PastIn,
+    PastOut,
     PointOut,
     PortfolioOut,
     PositionOut,
@@ -44,7 +47,7 @@ def _index_out(quotes: Sequence[Quote]) -> IndexOut:
         value=quotes[-1].close,
         change_rate=figures.change(quotes),
         year_change_rate=figures.year_change(quotes),
-        history=_points(quotes),
+        history=_points(figures.last_year(quotes)),  # ten years are stored
     )
 
 
@@ -125,6 +128,14 @@ class BourseService:
             comparison=None if stock.jump_day else compared,
             news=self.news(STOCK_NEWS, ticker),
         )
+
+    def past(self, body: PastIn) -> PastOut:
+        """What an amount, paid once or every month, became over the past periods."""
+        index = self._quotes([INDEX]).get(INDEX, [])
+        return past.replay(body, index, self._store.source(), self._funds)
+
+    def index_curve(self) -> IndexCurveOut:
+        return past.curve(self._quotes([INDEX]).get(INDEX, []), self._store.source())
 
     def news(self, limit: int, ticker: str | None = None) -> list[CompanyNewsOut]:
         return [CompanyNewsOut(**vars(n)) for n in self._store.news(limit, ticker)]

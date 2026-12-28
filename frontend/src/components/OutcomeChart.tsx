@@ -163,38 +163,40 @@ interface OutcomeTableProps {
 function OutcomeTable({ rows, language }: OutcomeTableProps) {
   const t = MESSAGES[language];
   return (
-    <table className={styles.table}>
-      <caption>{t.tableCaption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{t.plan}</th>
-          <th scope="col">{t.outcomeLabels.bad}</th>
-          <th scope="col">{t.outcomeLabels.average}</th>
-          <th scope="col">{t.outcomeLabels.good}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((s) => (
-          <tr key={s.profile}>
-            <th scope="row">{t.profiles[s.profile]}</th>
-            {(["bad", "average", "good"] as const).map((label) => {
-              const o = s.outcomes.find((item) => item.label === label);
-              return (
-                <td key={label}>
-                  {o ? (
-                    <>
-                      {formatTnd(o.final_value_tnd, language)}
-                      <span className={styles.tableRate}>{formatRate(o.return_rate, language)}</span>
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-              );
-            })}
+    <div className={styles.tableWrap}>
+      <table className={styles.table}>
+        <caption>{t.tableCaption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t.plan}</th>
+            <th scope="col">{t.outcomeLabels.bad}</th>
+            <th scope="col">{t.outcomeLabels.average}</th>
+            <th scope="col">{t.outcomeLabels.good}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((s) => (
+            <tr key={s.profile}>
+              <th scope="row">{t.profiles[s.profile]}</th>
+              {(["bad", "average", "good"] as const).map((label) => {
+                const o = s.outcomes.find((item) => item.label === label);
+                return (
+                  <td key={label}>
+                    {o ? (
+                      <>
+                        {formatTnd(o.final_value_tnd, language)}
+                        <span className={styles.tableRate}>{formatRate(o.return_rate, language)}</span>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

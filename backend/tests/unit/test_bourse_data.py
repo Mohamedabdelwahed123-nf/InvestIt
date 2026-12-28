@@ -2,6 +2,7 @@
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -132,6 +133,46 @@ def test_a_refusing_site_is_left_alone(store, monkeypatch) -> None:
     site = FakeSite(INDEX, "SFBT", "LNDOR")
     assert refresh.refresh_quotes(site, store, UNTIL) == (0, [INDEX, "SFBT"])
     assert len(site.forms) == 2
+
+
+def test_the_index_goes_back_ten_years_once(store) -> None:
+    refresh.refresh_quotes(FakeSite(), store, UNTIL)
+    site = FakeSite()
+    saved = refresh.refresh_index_history(site, store, UNTIL)
+    assert {ticker for ticker, _, _ in site.forms} == {INDEX}, "shares stay at one year"
+    assert site.forms[0][2] == "2025-12-19", "newest first, up to the day before the known year"
+    assert site.forms[-1][1] == "2016-10-01", "whole quarters, at least ten years"
+    assert all(a[:4] == b[:4] for _, a, b in site.forms), "the site refuses some across New Year"
+    assert saved == len(site.forms) <= 40
+    again = FakeSite()
+    assert refresh.refresh_index_history(again, store, UNTIL) == 0
+    assert refresh.refresh_index_history(again, store, date(2026, 12, 28)) == 0
+    assert again.forms == []
+    assert store.checked()[INDEX] == UNTIL, "the daily download is not disturbed"
+
+
+def test_an_interrupted_history_starts_again_where_it_stopped(store) -> None:
+    class Tired(FakeSite):
+        def post(self, url: str, form) -> bytes:
+            if len(self.forms) == 3:
+                raise OSError("timed out")
+            return super().post(url, form)
+
+    refresh.refresh_quotes(FakeSite(), store, UNTIL)
+    first, second = Tired(), FakeSite()
+    with pytest.raises(OSError, match="timed out"):
+        refresh.refresh_index_history(first, store, UNTIL)
+    refresh.refresh_index_history(second, store, UNTIL)
+    assert second.forms[0][2] < first.forms[-1][1], "nothing is asked twice"
+    asked = [(date.fromisoformat(a), date.fromisoformat(b)) for _, a, b in first.forms]
+    asked += [(date.fromisoformat(a), date.fromisoformat(b)) for _, a, b in second.forms]
+    assert all((late[0] - early[1]).days == 1 for late, early in pairwise(asked)), "no hole"
+
+
+def test_no_history_before_the_first_daily_download(store) -> None:
+    site = FakeSite()
+    assert refresh.refresh_index_history(site, store, UNTIL) == 0
+    assert site.forms == []
 
 
 def test_quotes_are_read_back_exactly(store) -> None:

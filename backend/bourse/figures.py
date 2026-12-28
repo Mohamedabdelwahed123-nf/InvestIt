@@ -61,6 +61,13 @@ def year_change(quotes: Sequence[Quote]) -> Decimal | None:
     return _rate(last.close, close_on(quotes, last.day - YEAR))
 
 
+def last_year(quotes: Sequence[Quote]) -> list[Quote]:
+    """The last year of a longer history, with the close a year ago as its first point."""
+    since = quotes[-1].day - YEAR
+    at = max((i for i, q in enumerate(quotes) if q.day <= since), default=0)
+    return list(quotes[at:])
+
+
 def worst_fall(quotes: Sequence[Quote]) -> Decimal:
     peak, worst = quotes[0].close, Decimal(0)
     for quote in quotes:
@@ -89,15 +96,16 @@ class BondFunds:
         except SimulationError:  # no fund, or no common day
             index = ()
         self._count = len(funds)
+        self.points = tuple(index)  # base 100, on the days every fund has a price
         self._series = [Quote("FUND", p.date, p.nav, 0) for p in index]
-        self._is_sample = any(p.source == SAMPLE for h in histories for p in h)
+        self.is_sample = any(p.source == SAMPLE for h in histories for p in h)
 
     def compare(
         self, amount: Decimal, values: Sequence[Quote], *, is_sample: bool
     ) -> ComparisonOut | None:
         """`values` is what the shares were worth day by day. None when it cannot be fair:
         no common period, or real prices on one side and made-up ones on the other."""
-        if not values or not self._series or is_sample is not self._is_sample:
+        if not values or not self._series or is_sample is not self.is_sample:
             return None
         start, end = values[0].day, min(values[-1].day, self._series[-1].day)
         before, after = close_on(self._series, start), close_on(self._series, end)

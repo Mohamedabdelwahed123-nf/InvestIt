@@ -3,7 +3,8 @@
 Downloads one year of closing prices the first time (about 20 minutes, a few seconds between two
 requests), then only the missing days: running it again the same day asks for nothing. A share
 that cannot be read is skipped; several failures in a row stop the run, because the site is then
-probably down or refusing. Then the company headlines.
+probably down or refusing. Then ten years of the index alone, once (about 40 files), and the
+company headlines.
 """
 
 import argparse
@@ -20,6 +21,7 @@ from typing import Protocol
 
 from backend.bourse import ilboursa, news
 from backend.bourse.store import BourseStore
+from backend.calculator.core.stats import months_before
 from backend.config import get_settings
 from backend.market.news import NewsSource, parse_feed
 
@@ -30,6 +32,7 @@ DELAY_SECONDS = 3.0
 TIMEOUT_SECONDS = 60
 MAX_BYTES = 5_000_000
 FIRST_DAYS = 370
+INDEX_MONTHS = 120  # long enough to hold bad years, not only the last good one
 CLOSED_AT_HOUR = 17  # the market closes in the early afternoon; prices are final by then
 MAX_FAILURES = 5
 NEWS_DAYS = 90  # a feed can still carry articles that are years old
@@ -84,18 +87,33 @@ def periods(start: date, end: date) -> Iterator[tuple[date, date]]:
         start = next_start
 
 
+def quarter_start(day: date) -> date:
+    return date(day.year, day.month - (day.month - 1) % 3, 1)
+
+
+def _token(site: Site) -> str:
+    form_page = site.get(ilboursa.download_url(ilboursa.INDEX)).decode("utf-8", "replace")
+    return ilboursa.parse_token(form_page)
+
+
+def _download(
+    site: Site, store: BourseStore, token: str, ticker: str, since: date, to: date
+) -> int:
+    form = {
+        "dtFrom": since.isoformat(),
+        "dtTo": to.isoformat(),
+        "__RequestVerificationToken": token,
+    }
+    content = site.post(ilboursa.download_url(ticker), form)
+    return store.save_quotes(ilboursa.parse_csv(content, ticker))
+
+
 def _refresh_share(
     site: Site, store: BourseStore, token: str, ticker: str, start: date, until: date
 ) -> int:
     saved = 0
     for since, to in periods(start, until):
-        form = {
-            "dtFrom": since.isoformat(),
-            "dtTo": to.isoformat(),
-            "__RequestVerificationToken": token,
-        }
-        content = site.post(ilboursa.download_url(ticker), form)
-        saved += store.save_quotes(ilboursa.parse_csv(content, ticker))
+        saved += _download(site, store, token, ticker, since, to)
         store.set_checked(ticker, to)
     return saved
 
@@ -109,8 +127,7 @@ def refresh_quotes(site: Site, store: BourseStore, until: date) -> tuple[int, li
     waiting = [t for t in tickers if checked.get(t, date.min) < until]
     if not waiting:
         return 0, []
-    form_page = site.get(ilboursa.download_url(ilboursa.INDEX)).decode("utf-8", "replace")
-    token = ilboursa.parse_token(form_page)
+    token = _token(site)
     saved, failed, in_a_row = 0, [], 0
     first = until - timedelta(days=FIRST_DAYS)
     for ticker in waiting:
@@ -126,6 +143,23 @@ def refresh_quotes(site: Site, store: BourseStore, until: date) -> tuple[int, li
             logger.warning("Too many failures in a row: stopped. Try again later.")
             break
     return saved, failed
+
+
+def refresh_index_history(site: Site, store: BourseStore, until: date) -> int:
+    """Complete the index backwards to ten years, once; prices saved.
+
+    Newest period first: after an interruption the days already read have no hole, and the next
+    run goes on from there. Calendar quarters, because the site refuses 90 days or more across
+    New Year. Raises OSError or ValueError when the site cannot be read.
+    """
+    since, wanted = store.index_since(), quarter_start(months_before(until, INDEX_MONTHS))
+    if since is None or since <= wanted:
+        return 0
+    token, saved = _token(site), 0
+    for start, end in reversed(list(periods(wanted, since - timedelta(days=1)))):
+        saved += _download(site, store, token, ilboursa.INDEX, start, end)
+        store.set_index_since(start)
+    return saved
 
 
 def refresh_news(
@@ -154,9 +188,11 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover - networ
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
     store, site = BourseStore(args.db or get_settings().bourse_db), PoliteSite()
+    until = last_close_day(datetime.now(TUNIS))
     try:
-        saved, failed = refresh_quotes(site, store, last_close_day(datetime.now(TUNIS)))
+        saved, failed = refresh_quotes(site, store, until)
         print(f"Exchange: {saved} prices saved. Not read: {', '.join(failed) or 'none'}.")
+        print(f"Ten years of the index: {refresh_index_history(site, store, until)} days added.")
     except (OSError, ValueError) as exc:
         print(f"IlBoursa could not be read: {exc}")
     kept, failed = refresh_news(site.get, store, datetime.now(TUNIS).date())

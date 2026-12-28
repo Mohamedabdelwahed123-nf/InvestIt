@@ -27,6 +27,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#fbf8f2",
+  viewportFit: "cover",
+  // The keyboard shrinks the page instead of covering the message box (Android).
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

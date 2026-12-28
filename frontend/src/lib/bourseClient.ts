@@ -5,7 +5,10 @@ import type {
   AlertResult,
   CompanyNews,
   Exchange,
+  IndexCurve,
   Order,
+  Past,
+  PastRequest,
   Portfolio,
   StockDetail,
 } from "./bourse";
@@ -116,6 +119,35 @@ const isAlertResults = listOf(shape({ ticker: isString, reached: orNull(isPoint)
   readonly AlertResult[]
 >;
 
+const isCount: Check = (v) => Number.isSafeInteger(v) && (v as number) >= 0;
+const pastOutcome = (...labels: readonly string[]) =>
+  shape({
+    label: oneOf(...labels),
+    final_value: isDecimal,
+    gain: isDecimal,
+    return_rate: isDecimal,
+  });
+const isPastRow = shape({
+  key: oneOf("index", "index_common", "funds"),
+  start: isDay,
+  end: isDay,
+  window_count: isCount,
+  separate_count: isCount,
+  losing_count: isCount,
+  worst: pastOutcome("worst"),
+  outcomes: (v) =>
+    isListOf(v, pastOutcome("bad", "average", "good")) && (v as readonly unknown[]).length === 3,
+});
+const isPast = shape({
+  source: isString,
+  reason: orNull(oneOf("no_data", "too_short", "mixed_data")),
+  paid_in: orNull(isDecimal),
+  rows: listOf(isPastRow),
+  fees: orNull(shape({ rate: isDecimal, total: isDecimal })),
+  fall: orNull(shape({ rate: isDecimal, peak: isDay, low: isDay, recovered: orNull(isDay) })),
+}) as Guard<Past>;
+const isCurve = shape({ source: isString, points: listOf(isPoint) }) as Guard<IndexCurve>;
+
 export class BourseClient {
   constructor(
     private readonly baseUrl: string,
@@ -135,6 +167,10 @@ export class BourseClient {
 
   alerts = (alerts: readonly Alert[]): Promise<Loaded<readonly AlertResult[]>> =>
     this.call("/alerts", isAlertResults, { alerts });
+
+  past = (body: PastRequest): Promise<Loaded<Past>> => this.call("/past", isPast, body);
+
+  indexCurve = (): Promise<Loaded<IndexCurve>> => this.call("/index", isCurve);
 
   private call<T>(path: string, check: Guard<T>, body?: object): Promise<Loaded<T>> {
     return request(this.fetchImpl, `${this.baseUrl}/bourse${path}`, check, body);
