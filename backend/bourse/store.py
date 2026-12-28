@@ -10,7 +10,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from backend.bourse.ilboursa import SOURCE, Quote, Stock
+from backend.bourse.ilboursa import INDEX, SOURCE, Quote, Stock
 from backend.bourse.news import CompanyNews
 
 _SCHEMA = """
@@ -101,6 +101,19 @@ class BourseStore:
     def set_checked(self, ticker: str, day: date) -> None:
         with self._open() as db:
             db.execute("INSERT OR REPLACE INTO checked VALUES (?, ?)", (ticker, day.isoformat()))
+
+    def index_since(self) -> date | None:
+        """First day already asked for the index; its first price before any longer download."""
+        with self._open() as db:
+            row = db.execute("SELECT value FROM meta WHERE key = 'index_since'").fetchone()
+            if row is None:
+                query = "SELECT MIN(day) AS value FROM quotes WHERE ticker = ?"
+                row = db.execute(query, (INDEX,)).fetchone()
+        return date.fromisoformat(row["value"]) if row["value"] else None
+
+    def set_index_since(self, day: date) -> None:
+        with self._open() as db:
+            db.execute("INSERT OR REPLACE INTO meta VALUES ('index_since', ?)", (day.isoformat(),))
 
     # --- News ---
     def save_news(self, items: Iterable[CompanyNews]) -> int:

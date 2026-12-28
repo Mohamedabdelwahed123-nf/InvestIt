@@ -83,7 +83,7 @@ def percentile(values: Sequence[Decimal], p: int) -> Decimal:
     return ordered[low] + (ordered[low + 1] - ordered[low]) * (rank - low)
 
 
-def _validated(name: str, points: Iterable[NavLike]) -> Series:
+def validated(name: str, points: Iterable[NavLike]) -> Series:
     try:
         return validate_series(points, min_points=1)
     except StatsError as exc:
@@ -95,7 +95,7 @@ def _plan_series(plan: Plan, history: Mapping[str, Iterable[NavLike]]) -> dict[s
     missing = [c for c in needed if c not in history]
     if missing:
         raise SimulationError(f"no NAV history for: {', '.join(missing)}")
-    return {c: _validated(c, history[c]) for c in needed}
+    return {c: validated(c, history[c]) for c in needed}
 
 
 def _nav_on(series: Series, dates: list[date], day: date) -> Decimal:
@@ -125,7 +125,7 @@ def _window_values(
     return values
 
 
-def _outcome(label: str, p: int, values: Sequence[Decimal], amount: Decimal) -> Outcome:
+def outcome(label: str, p: int, values: Sequence[Decimal], amount: Decimal) -> Outcome:
     raw = percentile(values, p)
     final = round_tnd(raw)
     return Outcome(label, p, final, final - amount, round_rate(raw / amount - 1))
@@ -149,7 +149,7 @@ def simulate(
             f"needs at least {min_windows} {months}-month windows, history gives {len(windows)}"
         )
     values = [v for _, v in windows]
-    bad, average, good = (_outcome(label, p, values, plan.amount) for label, p in PERCENTILES)
+    bad, average, good = (outcome(label, p, values, plan.amount) for label, p in PERCENTILES)
     return Simulation(
         profile=plan.profile,
         amount=plan.amount,
@@ -167,7 +167,7 @@ def equal_weight_index(all_points: Sequence[Iterable[NavLike]]) -> tuple[PricePo
     """Buy-and-hold equal-weight index of several funds on their common dates, base 100."""
     if not all_points:
         raise SimulationError("an index needs at least one NAV series")
-    series = [_validated(f"series {i + 1}", pts) for i, pts in enumerate(all_points)]
+    series = [validated(f"series {i + 1}", pts) for i, pts in enumerate(all_points)]
     common = sorted(set.intersection(*({p.date for p in s} for s in series)))
     if not common:
         raise InsufficientHistoryError("the NAV series have no common dates")
