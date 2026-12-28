@@ -92,6 +92,30 @@ make market ARGS=--suggestions    # products suggested by readers, to review by 
 - **Votes:** anonymous, one live vote per browser and product, counted for 30 days. They are
   opinions and can be gamed. To add a product, add a line to `backend/market/catalog.csv`.
 
+## Bourse / Stock exchange
+
+FR — La page `/bourse` sert à apprendre : cours de clôture des actions tunisiennes, Tunindex,
+portefeuille fictif de 10 000 dinars, comparaison avec les fonds obligataires, alertes et leçons.
+Aucun ordre réel, aucun signal d'achat ou de vente, aucune prévision.
+
+EN — The `/bourse` page is for learning: closing prices of Tunisian shares, the Tunindex, a pretend
+portfolio of 10,000 dinars, a comparison with bond funds, price alerts and lessons. No real order,
+no buy or sell signal, no forecast.
+
+```bash
+make bourse    # prices + company news; about 20 minutes the first time (make dev also does it)
+```
+
+- **Prices:** daily files of [IlBoursa](https://www.ilboursa.com), one request every 3 seconds, kept
+  in `backend/data/bourse.db` (never committed). **The site's content is under copyright: before
+  putting these prices online, ask IlBoursa or the exchange for permission.**
+- **Orders:** executed at the last known closing price, with 1% of fees per order. This rate is an
+  assumption: the broker's part is negotiable. Dividends are not counted.
+- **Checks:** a price far from both the day before and the day after is left out as a misprint; a
+  share not traded for 30 days cannot be ordered.
+- **Private:** orders and alerts stay in the visitor's browser. Alerts are checked when the page is
+  opened; no message is sent.
+
 ## Calculator MCP server / Serveur MCP du calculateur
 The calculator (no AI) is exposed as an [MCP](https://modelcontextprotocol.io) server with four
 read-only tools: `make_plan`, `simulate`, `fund_stats`, `get_nav_history`. Amounts are TND strings
@@ -184,6 +208,9 @@ With curl: `curl -N -X POST localhost:8000/chat -H 'Content-Type: application/js
 | `GET /market` | products by aisle: price, history, season, votes |
 | `GET /market/news?direction=&product=` | headlines of the last 60 days |
 | `POST /market/votes`, `POST /market/suggestions` | one vote (up, down, same, missing); a missing product |
+| `GET /bourse`, `GET /bourse/stocks/{ticker}` | last session, every share; one share with its year |
+| `GET /bourse/news?limit=` | company headlines of the last 90 days |
+| `POST /bourse/portfolio`, `POST /bourse/alerts` | compute pretend orders; check price alerts (nothing is stored) |
 | `GET /health` | status, checkpointer and data mode |
 
 Every JSON body (and every SSE `data`) is `{success, data, error}`. Errors never contain stack
@@ -237,6 +264,7 @@ Latest results and metrics (invented numbers, promises, verdicts, questions): `d
 ```
 backend/   calculator/ (no AI) · agents/ (LangGraph) · safety/ (rules + LLM judge) · api/ (FastAPI)
            market/ (everyday prices, news, votes; no AI)
+           bourse/ (Tunis exchange prices, pretend portfolio; no AI)
            data/ · rag/ · db/ · evals/ · tests/ (unit, integration, evals/scenarios/*.yaml)
 frontend/  Next.js — chat streaming from /chat, the two plans, bad/average/good chart (fr/en)
 ```
