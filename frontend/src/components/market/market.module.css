@@ -166,7 +166,7 @@
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 .chips button, .button {
-  min-height: 40px;
+  min-height: var(--touch);
   padding: 0 var(--space-4);
   border: 1px solid var(--rule-strong);
   border-radius: 999px;
@@ -258,7 +258,7 @@
 .price strong { font-size: 1.125rem; font-weight: 600; }
 
 .origin { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
-.origin a { color: inherit; text-underline-offset: 3px; }
+.origin a { padding-block: 12px; margin-block: -12px; color: inherit; text-underline-offset: 3px; }
 .origin a:hover { color: var(--ink); }
 .change { color: var(--move); font-weight: 500; }
 
@@ -274,7 +274,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: 40px;
+  min-height: var(--touch);
   padding: 0 var(--space-2);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
@@ -325,7 +325,7 @@
 .suggest form > p { grid-column: 1 / -1; min-height: 1.5em; }
 
 .footer {
-  padding: var(--space-5) var(--gutter);
+  padding: var(--space-5) var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--rule);
   color: var(--ink-2);
   font-size: var(--text-sm);
@@ -354,5 +354,4 @@
 
 @media (max-width: 520px) {
   .votes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .votes button, .chips button { min-height: 44px; }
 }

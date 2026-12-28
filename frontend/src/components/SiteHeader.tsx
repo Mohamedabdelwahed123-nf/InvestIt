@@ -9,7 +9,7 @@ import type { Language } from "@/lib/types";
 import styles from "./chat.module.css";
 
 interface SiteHeaderProps {
-  readonly page: "savings" | "prices" | "bourse";
+  readonly page: "invest" | "prices" | "bourse";
   readonly language: Language;
   readonly onLanguage: (next: Language) => void;
   /** Extra buttons, before the language switch. */
@@ -21,7 +21,7 @@ export function SiteHeader({ page, language, onLanguage, children }: SiteHeaderP
   const t = MESSAGES[language];
   const other = language === "fr" ? "en" : "fr";
   // The other pages have their own title: only the home page uses the name as its heading.
-  const Name = page === "savings" ? "h1" : "p";
+  const Name = page === "invest" ? "h1" : "p";
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -33,11 +33,11 @@ export function SiteHeader({ page, language, onLanguage, children }: SiteHeaderP
         <Name className={styles.wordmark}>
           Inves<span>it</span>
         </Name>
-        {page === "savings" && <p className={styles.tagline}>{t.tagline}</p>}
+        {page === "invest" && <p className={styles.tagline}>{t.tagline}</p>}
       </div>
       <nav className={styles.nav} aria-label={t.navLabel}>
-        <Link href="/" aria-current={page === "savings" ? "page" : undefined}>
-          {t.navSavings}
+        <Link href="/" aria-current={page === "invest" ? "page" : undefined}>
+          {t.navInvest}
         </Link>
         <Link href="/prix" aria-current={page === "prices" ? "page" : undefined}>
           {t.navPrices}

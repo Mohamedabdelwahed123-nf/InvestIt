@@ -3,6 +3,8 @@
 
 .results {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  scroll-margin-top: var(--space-4);
   gap: var(--space-6);
   animation: rise var(--duration-slow) var(--ease-out) both;
 }
@@ -61,13 +63,14 @@
   transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
 }
 
-.planCard::before {
+.planHeader h3::before {
   content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-  background: var(--series);
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: var(--series); /* the same mark as in the chart below */
 }
 
 .planCard[data-profile="cautious"] { --series: var(--plan-cautious); }
@@ -204,7 +207,7 @@
 
 .notice {
   padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--warn-ink);
+  border-radius: var(--radius-sm);
   background: var(--warn-bg);
   color: var(--ink);
 }
@@ -323,6 +326,8 @@
   box-shadow: var(--shadow-lift);
 }
 
+.tableWrap { overflow-x: auto; }
+
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -346,6 +351,15 @@
 
 .table th:first-child { text-align: left; }
 .table thead th { color: var(--ink-2); font-weight: 500; }
+
+@media (max-width: 560px) {
+  .outcomes { padding: var(--space-4); }
+  .table th, .table td { padding-inline: 0 var(--space-1); }
+  .table { font-size: 0.8125rem; }
+  .axisText, .valueText { font-size: 22px; }
+  .rowLabel { font-size: 24px; }
+  .valueText { transform: translateY(14px); }
+}
 
 .tableRate {
   display: block;

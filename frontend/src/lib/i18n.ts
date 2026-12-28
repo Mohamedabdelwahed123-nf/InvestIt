@@ -14,7 +14,6 @@ export interface RouteStep {
 }
 
 export interface RouteText {
-  readonly eyebrow: string;
   readonly title: string;
   readonly intro: string;
   readonly diagram: string;
@@ -26,7 +25,7 @@ export interface RouteText {
 export interface Messages {
   readonly tagline: string;
   readonly navLabel: string;
-  readonly navSavings: string;
+  readonly navInvest: string;
   readonly navPrices: string;
   readonly navBourse: string;
   readonly languageSwitch: string;
@@ -40,6 +39,7 @@ export interface Messages {
   readonly assistant: string;
   readonly suggestions: readonly string[];
   readonly intro: string;
+  readonly toPlans: string;
   readonly howTitle: string;
   readonly howSteps: readonly string[];
   readonly howMore: string;
@@ -88,9 +88,9 @@ function steps(labels: readonly string[]): Record<string, string> {
 }
 
 const FR: Messages = {
-  tagline: "Comprendre deux façons de placer son épargne en Tunisie",
+  tagline: "Comprendre comment investir en Tunisie, avant de placer un dinar",
   navLabel: "Rubriques",
-  navSavings: "Épargne",
+  navInvest: "Investir",
   navPrices: "Prix du quotidien",
   navBourse: "Bourse",
   languageSwitch: "English",
@@ -106,6 +106,7 @@ const FR: Messages = {
   intro:
     "Bonjour. Dites-moi combien vous souhaitez placer. Je vous poserai ensuite quelques questions " +
     "(durée, épargne de précaution, tolérance au risque).",
+  toPlans: "Voir vos deux plans",
   howTitle: "Comment ça marche",
   howSteps: [
     "Vous répondez à quelques questions.",
@@ -114,7 +115,6 @@ const FR: Messages = {
   ],
   howMore: "Voir le trajet complet",
   route: {
-    eyebrow: "Le trajet",
     title: "Du message aux deux plans",
     intro: "Ce qui se passe entre votre message et la réponse, dans l'ordre. Faites défiler.",
     diagram:
@@ -211,9 +211,9 @@ const FR: Messages = {
 };
 
 const EN: Messages = {
-  tagline: "Understand two ways to invest your savings in Tunisia",
+  tagline: "Understand how to invest in Tunisia, before placing a single dinar",
   navLabel: "Sections",
-  navSavings: "Savings",
+  navInvest: "Invest",
   navPrices: "Everyday prices",
   navBourse: "Stock exchange",
   languageSwitch: "Français",
@@ -229,6 +229,7 @@ const EN: Messages = {
   intro:
     "Hello. Tell me how much you would like to invest. I will then ask a few questions " +
     "(horizon, emergency savings, risk tolerance).",
+  toPlans: "See your two plans",
   howTitle: "How it works",
   howSteps: [
     "You answer a few questions.",
@@ -237,7 +238,6 @@ const EN: Messages = {
   ],
   howMore: "See the full path",
   route: {
-    eyebrow: "The path",
     title: "From your message to two plans",
     intro: "What happens between your message and the answer, in order. Scroll on.",
     diagram:

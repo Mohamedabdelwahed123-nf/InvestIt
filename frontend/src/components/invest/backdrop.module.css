@@ -1,0 +1,37 @@
+/* The Tunindex behind the page. Both layers slide in opposite directions by the same distance, so
+   the drawing stays still while its window opens: transforms only, once, nothing afterwards. */
+
+.backdrop {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.window, .drawing { position: absolute; inset: 0; }
+.window { overflow: hidden; animation: open 14s cubic-bezier(0.35, 0, 0.3, 1) both; }
+.drawing { animation: hold 14s cubic-bezier(0.35, 0, 0.3, 1) both; }
+
+.drawing svg {
+  position: absolute;
+  inset: 26% 0 0;
+  width: 100%;
+  height: 74%;
+  overflow: visible;
+}
+
+.line { fill: none; stroke: var(--backdrop-line); stroke-width: 2.5; stroke-linejoin: round; }
+.area { fill: var(--backdrop-area); }
+
+@keyframes open { from { transform: translateX(-100%); } }
+@keyframes hold { from { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .window, .drawing { animation: none; }
+}
+
+@media print {
+  .backdrop { display: none; }
+}

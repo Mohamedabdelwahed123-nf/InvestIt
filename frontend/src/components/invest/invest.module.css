@@ -1,0 +1,255 @@
+/* The exchange beside the plans, then how money is made or lost, monthly saving and first steps.
+   Green is the Tunindex (the line behind the page), red a loss, grey the bond funds. */
+
+.quiet { color: var(--ink-2); font-size: var(--text-sm); text-wrap: pretty; }
+
+.problem {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.problem button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ink-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.problem button:hover { background: var(--card); }
+
+/* ---- results as bars around the amount paid ---- */
+
+.bars { display: grid; gap: var(--space-3); list-style: none; font-variant-numeric: tabular-nums; }
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 5.25rem;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.bars strong { font-weight: 600; white-space: nowrap; }
+.bars em { color: var(--accent); font-style: normal; font-weight: 600; text-align: right; white-space: nowrap; }
+.bars li[data-loss] em { color: var(--danger); }
+.bars svg { grid-column: 1 / -1; display: block; width: 100%; height: 10px; overflow: visible; }
+.bars rect { fill: var(--accent); }
+.bars[data-tone="funds"] rect { fill: var(--ink-3); }
+.bars li[data-loss] rect { fill: var(--danger); }
+.bars line { stroke: var(--ink); stroke-width: 1.5; }
+
+/* ---- the third block, across the two plans ---- */
+
+.block {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius-lg);
+  background: var(--paper-2);
+}
+
+.block header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); }
+.block h3 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; }
+.block header p { color: var(--ink-2); font-size: var(--text-sm); }
+.blockResult { display: grid; gap: var(--space-4); align-content: start; }
+.blockResult > p, .risks p { font-size: var(--text-sm); text-wrap: pretty; }
+.risks { display: grid; gap: var(--space-3); align-content: start; }
+
+@media (min-width: 1200px) {
+  .block { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-6); }
+  .block header { grid-column: 1 / -1; }
+}
+
+/* ---- sections under the conversation ---- */
+
+.learn {
+  display: grid;
+  gap: clamp(4rem, 9vw, 7.5rem);
+  padding: var(--space-6) var(--gutter) clamp(4rem, 9vw, 7.5rem);
+}
+
+.section { display: grid; gap: var(--space-6); min-width: 0; }
+.head { display: grid; gap: var(--space-3); }
+
+.head h2 {
+  max-width: 22ch;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3.1rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.head p { max-width: 62ch; color: var(--ink-2); text-wrap: pretty; }
+
+/* ---- where gains come from: the lines of an account statement ---- */
+
+.statement { border-bottom: 1px solid var(--ink); }
+
+.statement > div {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 4fr);
+  gap: var(--space-2) var(--space-6);
+  align-items: baseline;
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.statement > div:first-child { border-top-color: var(--ink); }
+.statement dt { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 500; line-height: 1.15; }
+.statement dd { max-width: 58ch; color: var(--ink-2); text-wrap: pretty; }
+
+.statement .amounts { display: grid; gap: var(--space-3); max-width: none; text-align: right; font-variant-numeric: tabular-nums; }
+.amounts strong { display: block; color: var(--accent); font-size: 1.25rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.amounts p[data-loss] strong { color: var(--danger); }
+.amounts small { color: var(--ink-2); font-size: var(--text-sm); }
+
+/* ---- a little every month ---- */
+
+.simulator {
+  display: grid;
+  gap: var(--space-6);
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-4) var(--space-6); }
+.controls > label { display: grid; gap: var(--space-2); font-weight: 500; }
+
+.controls input[type="number"] {
+  width: 100%;
+  min-width: 14rem;
+  height: 52px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls input[aria-invalid="true"] { border-color: var(--danger); }
+.controls fieldset { min-width: 0; border: 0; }
+.controls legend { margin-bottom: var(--space-2); font-weight: 500; }
+.controls fieldset > div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.controls fieldset label { position: relative; display: block; }
+.controls fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+.controls fieldset span {
+  display: grid;
+  place-items: center;
+  min-width: 4.25rem;
+  height: 52px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.controls fieldset input:hover + span { border-color: var(--ink-2); }
+.controls fieldset input:checked + span { border-color: var(--accent); background: var(--accent); color: var(--paper); font-weight: 600; }
+.controls fieldset input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.answer { display: grid; gap: var(--space-5); transition: opacity var(--duration-fast) var(--ease-out); }
+.answer[aria-busy="true"] { opacity: 0.55; }
+
+.paid { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
+.paid strong { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.1; }
+
+.compared {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-6);
+}
+
+.compared section { display: grid; gap: var(--space-3); align-content: start; min-width: 0; max-width: 34rem; }
+.compared h3 { padding-top: var(--space-3); border-top: 1px solid var(--ink); font-size: 1.0625rem; font-weight: 600; }
+.compared h3 + p { margin-top: calc(-1 * var(--space-2)); }
+
+/* ---- first steps: a real sequence, so the numbers stay ---- */
+
+.steps {
+  columns: 2;
+  column-gap: clamp(2rem, 6vw, 6rem);
+  list-style: none;
+  counter-reset: start;
+}
+
+.steps > li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--rule-strong);
+  break-inside: avoid;
+  counter-increment: start;
+}
+
+.steps > li::before {
+  content: counter(start);
+  grid-row: 1 / 4;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-style: italic;
+  line-height: 1;
+}
+
+.steps h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.25; }
+.steps p { max-width: 58ch; color: var(--ink-2); text-wrap: pretty; }
+.steps ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); list-style: none; }
+
+.steps a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  text-underline-offset: 3px;
+}
+
+.steps a:hover { color: var(--accent-strong); text-decoration-thickness: 2px; }
+
+.footer {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-sm);
+}
+
+.footer p { max-width: 75ch; }
+
+@media (max-width: 900px) {
+  .statement > div { grid-template-columns: minmax(0, 1fr); }
+  .statement .amounts { text-align: left; }
+  .steps { columns: 1; }
+}
+
+@media (max-width: 560px) {
+  .block { padding: var(--space-4); }
+  .controls > label, .controls fieldset { width: 100%; }
+  .controls fieldset > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); }
+  .controls fieldset span { min-width: 0; padding: 0; }
+  .controls fieldset label { min-width: 0; }
+}

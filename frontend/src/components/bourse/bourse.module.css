@@ -63,7 +63,8 @@
 }
 
 .movers button, .list table button {
-  min-height: 44px;
+  min-width: var(--touch);
+  min-height: var(--touch);
   border: 0;
   background: none;
   color: var(--ink);
@@ -129,7 +130,7 @@
 .detail { display: grid; gap: var(--space-5); }
 .detail .chart { color: var(--accent); }
 .detail .chart figcaption, .detail .chart > p { color: var(--ink); }
-.detail > a { justify-self: start; color: var(--accent); }
+.detail > a { justify-self: start; padding-block: 11px; color: var(--accent); }
 
 .facts { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); }
 .facts dt { color: var(--ink-2); font-size: var(--text-sm); }
@@ -213,7 +214,7 @@
 
 .positions h3 { font-size: 1.0625rem; }
 .wallet .whatIf { width: min(100%, 40rem); }
-.trades summary { min-height: 40px; cursor: pointer; }
+.trades summary { min-height: var(--touch); align-content: center; cursor: pointer; }
 .trades ol { padding-left: var(--space-5); font-size: var(--text-sm); }
 
 /* ---- lessons ---- */
@@ -223,7 +224,7 @@
 .lessons article { padding-block: var(--space-3); border-top: 1px solid var(--rule-strong); break-inside: avoid; }
 .lessons h3 { font-size: 1.0625rem; }
 .lessons p { max-width: 62ch; color: var(--ink-2); }
-.lessons a { color: var(--accent); font-size: var(--text-sm); }
+.lessons a { display: inline-block; padding-block: 13px; color: var(--accent); font-size: var(--text-sm); }
 
 @media (max-width: 1000px) {
   .front, .shares { grid-template-columns: minmax(0, 1fr); }
