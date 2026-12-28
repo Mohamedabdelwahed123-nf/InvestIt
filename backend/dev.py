@@ -2,10 +2,10 @@
 
 Starts the HTTP API (port 8000) and the website (port 3000). Needs no Docker and no API key:
 conversations are kept in memory, fund prices are the real CMF ones when they were downloaded
-(`make cmf`) and the SAMPLE files otherwise, everyday prices and news are refreshed in the
-background, and answers are written by a free local model through Ollama when one is installed
-(otherwise by the offline keyword reader). Values already set in the environment or in `.env`
-are never overridden.
+(`make cmf`) and the SAMPLE files otherwise, everyday prices, exchange prices
+and news are refreshed in the background, and answers are written by a free local model through
+Ollama when one is installed (otherwise by the offline keyword reader). Values already set in the
+environment or in `.env` are never overridden.
 """
 
 import csv
@@ -120,8 +120,10 @@ def main() -> int:  # pragma: no cover - starts real processes
         subprocess.run([npm, "install"], cwd=web_dir, check=True)  # noqa: S603
     api_cmd = [sys.executable, "-m", "uvicorn", "backend.api.main:app", "--port", str(API_PORT)]
     api = subprocess.Popen(api_cmd, cwd=ROOT, env=env)  # noqa: S603
-    market_cmd = [sys.executable, "-m", "backend.market.refresh"]
-    market = subprocess.Popen(market_cmd, cwd=ROOT, env=env)  # noqa: S603
+    collectors = [
+        subprocess.Popen([sys.executable, "-m", module], cwd=ROOT, env=env)  # noqa: S603
+        for module in ("backend.market.refresh", "backend.bourse.refresh")
+    ]
     web_cmd = [npm, "run", "dev", "--", "-p", str(WEB_PORT)]
     web = subprocess.Popen(web_cmd, cwd=web_dir, env=env)  # noqa: S603
     print(f"Invesit: http://localhost:{WEB_PORT}  (API docs: http://localhost:{API_PORT}/docs)")
@@ -131,7 +133,7 @@ def main() -> int:  # pragma: no cover - starts real processes
     except KeyboardInterrupt:
         pass
     finally:
-        for process in (web, api, market):
+        for process in (web, api, *collectors):
             process.terminate()
     return 0
 

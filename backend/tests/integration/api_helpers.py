@@ -30,7 +30,9 @@ def settings(**overrides: Any) -> Settings:
     return Settings(_env_file=None, **{**base, **overrides})  # type: ignore[call-arg]
 
 
-def resources(llm, tools, repo, *, cheap=None, checkpointer=None, market=None) -> ApiResources:
+def resources(
+    llm, tools, repo, *, cheap=None, checkpointer=None, market=None, bourse=None
+) -> ApiResources:
     graph = build_graph(
         strong_llm=llm, cheap_llm=cheap, tools=tools, checkpointer=checkpointer, callbacks=[]
     )
@@ -40,6 +42,7 @@ def resources(llm, tools, repo, *, cheap=None, checkpointer=None, market=None) -
         checkpointer="memory",
         data="sample",
         market=market,
+        bourse=bourse,
     )
 
 

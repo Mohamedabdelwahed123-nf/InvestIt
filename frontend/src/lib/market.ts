@@ -6,6 +6,7 @@
  * be http(s) before they can become an `href`.
  */
 
+import { request, type Loaded, type RequestErrorCode } from "./request";
 import type { Language } from "./types";
 import { isDecimal, isListOf, isNumber, isObject, isOneOf, isString, isWebUrl } from "./validate";
 
@@ -74,15 +75,12 @@ export interface NewsItem {
   readonly products: readonly string[];
 }
 
-export type MarketErrorCode = "rate_limited" | "network" | "bad_response" | "refused";
-export type Loaded<T> =
-  | { readonly ok: true; readonly data: T }
-  | { readonly ok: false; readonly code: MarketErrorCode };
+export type MarketErrorCode = RequestErrorCode;
+export type { Loaded };
 
 const NEWS_LIMIT = 100;
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const RATE_LIMITED = 429;
 
 const isPeriod = (v: unknown): boolean => isString(v) && PERIOD.test(v);
 const isDay = (v: unknown): boolean => isString(v) && DAY.test(v);
@@ -145,8 +143,6 @@ const isNews = (v: unknown): v is readonly NewsItem[] =>
       isListOf(n.products, isString),
   );
 
-const failed = (code: MarketErrorCode) => ({ ok: false, code }) as const;
-
 export class MarketClient {
   constructor(
     private readonly baseUrl: string,
@@ -164,33 +160,12 @@ export class MarketClient {
   suggest = (name: string, category: string, voterId: string): Promise<Loaded<unknown>> =>
     this.call("/market/suggestions", isObject, { name, category, voter_id: voterId });
 
-  /** GET, or POST when there is a body. Never throws. */
-  private async call<T>(
+  private call<T>(
     path: string,
     check: (v: unknown) => v is T,
     body?: Readonly<Record<string, string>>,
   ): Promise<Loaded<T>> {
-    let response: Response;
-    try {
-      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
-        ...(body && {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }),
-      });
-    } catch {
-      return failed("network");
-    }
-    if (response.status === RATE_LIMITED) return failed("rate_limited");
-    if (!response.ok) return failed("refused");
-    try {
-      const envelope: unknown = await response.json();
-      const data = isObject(envelope) && envelope.success === true ? envelope.data : undefined;
-      return check(data) ? { ok: true, data } : failed("bad_response");
-    } catch {
-      return failed("bad_response");
-    }
+    return request(this.fetchImpl, `${this.baseUrl}${path}`, check, body);
   }
 }
 

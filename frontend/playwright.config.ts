@@ -13,6 +13,7 @@ const WEB_PORT = 3100;
 const WEB_URL = `http://localhost:${WEB_PORT}`;
 /** Made-up SAMPLE prices, so a test vote never reaches the real price data. */
 const MARKET_DB = join(tmpdir(), "invesit-e2e-market.db");
+const BOURSE_DB = join(tmpdir(), "invesit-e2e-bourse.db");
 const isCI = !!process.env.CI;
 
 export default defineConfig({
@@ -36,6 +37,7 @@ export default defineConfig({
     {
       command:
         `uv run python -m backend.market.demo --db "${MARKET_DB}" && ` +
+        `uv run python -m backend.bourse.demo --db "${BOURSE_DB}" && ` +
         `uv run uvicorn backend.api.main:app --port ${API_PORT}`,
       cwd: "..",
       url: `http://127.0.0.1:${API_PORT}/health`,
@@ -45,6 +47,7 @@ export default defineConfig({
         CHECKPOINTER: "memory",
         API_DATA: "sample",
         MARKET_DB,
+        BOURSE_DB,
         LLM_PROVIDER: "fake",
         CORS_ORIGINS: JSON.stringify([WEB_URL]),
         RATE_LIMIT_PER_MINUTE: "600",

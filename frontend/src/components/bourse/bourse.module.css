@@ -1,0 +1,238 @@
+/* Exchange page. Shares wear the "growth" orange and bond funds the "cautious" blue of the
+   savings plans (a pair already checked for colour blindness). A move always has its sign. */
+
+.trend { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trend[data-trend="up"] { color: var(--accent); }
+.trend[data-trend="down"] { color: var(--danger); }
+
+.quiet { color: var(--ink-2); font-size: var(--text-sm); }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* ---- line chart ---- */
+
+.chart { display: grid; gap: var(--space-1); width: 100%; font-variant-numeric: tabular-nums; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.chart > p { display: flex; justify-content: space-between; font-size: var(--text-sm); }
+.guide { stroke: currentColor; stroke-width: 1; opacity: 0.4; }
+
+/* ---- the session ---- */
+
+.front {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-6) clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+
+.index {
+  display: grid;
+  gap: var(--space-2);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: var(--radius-lg);
+  background: var(--accent-strong);
+  color: var(--paper);
+}
+
+/* The sign is enough here: green and red would not read on the dark green. */
+.index .trend { color: inherit; }
+
+.year { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
+
+.year strong {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 2rem + 4.5vw, 5rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.year strong .trend { font-weight: 500; }
+.index .chart { margin-top: var(--space-4); }
+
+.movers { display: grid; gap: var(--space-5); }
+.movers h3 { padding-bottom: var(--space-2); border-bottom: 1px solid var(--ink); font-size: var(--text-xl); }
+.movers ul { list-style: none; }
+.movers p { padding-top: var(--space-2); color: var(--ink-2); font-size: var(--text-sm); }
+
+.movers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.movers button, .list table button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.movers button:hover, .list table button:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- every share, with the picked one beside it ---- */
+
+.shares {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5) clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+}
+
+.shares > h2 { grid-column: 1 / -1; }
+.shares > * { min-width: 0; }
+
+.list { display: grid; gap: var(--space-4); }
+.scroll { max-height: 46rem; overflow: auto; border-block: 1px solid var(--ink); }
+
+.list table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+
+.list th, .list td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.list th:first-child { text-align: left; white-space: normal; }
+.list small { display: block; color: var(--ink-2); font-size: var(--text-xs); font-weight: 400; }
+
+.list thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.list tr[data-picked="true"] { background: var(--paper-2); }
+.list tr[data-picked="true"] button { font-weight: 700; }
+
+.panel {
+  display: grid;
+  gap: var(--space-5);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  scroll-margin-top: var(--space-4);
+}
+
+.panel > h3 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 500; line-height: 1.1; }
+
+.detail { display: grid; gap: var(--space-5); }
+.detail .chart { color: var(--accent); }
+.detail .chart figcaption, .detail .chart > p { color: var(--ink); }
+.detail > a { justify-self: start; color: var(--accent); }
+
+.facts { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); }
+.facts dt { color: var(--ink-2); font-size: var(--text-sm); }
+.facts dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.jump {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: var(--text-sm);
+}
+
+.positions .jump { grid-column: 1 / -1; }
+
+.whatIf { display: grid; gap: var(--space-3); }
+
+.versus { display: grid; gap: var(--space-3); list-style: none; font-variant-numeric: tabular-nums; }
+.versus svg { display: block; width: 100%; height: 14px; margin-top: var(--space-1); }
+.versus li[data-kind="shares"] { fill: var(--plan-growth); }
+.versus li[data-kind="funds"] { fill: var(--plan-cautious); }
+
+.forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-6) var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+.order { display: grid; gap: var(--space-3); align-content: start; }
+.order h4 { font-size: 1.0625rem; }
+.order dl { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.order dd { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---- alerts ---- */
+
+.alerts { display: grid; gap: var(--space-3); }
+.alerts ul { list-style: none; }
+
+.alerts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.alerts li span { flex: 1 1 16rem; }
+.alerts li strong { color: var(--ink-2); font-weight: 500; }
+.alerts li[data-reached="true"] { background: var(--warn-bg); }
+.alerts li[data-reached="true"] strong { color: var(--warn-ink); font-weight: 600; }
+
+/* ---- pretend portfolio ---- */
+
+.wallet {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: start;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: var(--radius-lg);
+  background: var(--paper-2);
+}
+
+.totals { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-4) var(--space-6); }
+.totals dt { color: var(--ink-2); font-size: var(--text-sm); }
+.totals dd { font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.totals > div:first-child dd { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 500; line-height: 1.1; }
+.totals .trend { font-family: var(--font-text); font-size: 1.125rem; }
+
+.positions { width: 100%; list-style: none; }
+
+.positions li {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.positions h3 { font-size: 1.0625rem; }
+.wallet .whatIf { width: min(100%, 40rem); }
+.trades summary { min-height: 40px; cursor: pointer; }
+.trades ol { padding-left: var(--space-5); font-size: var(--text-sm); }
+
+/* ---- lessons ---- */
+
+.lessons { display: grid; gap: var(--space-5); }
+.lessons > div { columns: 2; column-gap: clamp(2rem, 5vw, 5rem); }
+.lessons article { padding-block: var(--space-3); border-top: 1px solid var(--rule-strong); break-inside: avoid; }
+.lessons h3 { font-size: 1.0625rem; }
+.lessons p { max-width: 62ch; color: var(--ink-2); }
+.lessons a { color: var(--accent); font-size: var(--text-sm); }
+
+@media (max-width: 1000px) {
+  .front, .shares { grid-template-columns: minmax(0, 1fr); }
+  .scroll { max-height: 24rem; }
+}
+
+@media (max-width: 700px) {
+  .list table { font-size: var(--text-sm); }
+  .list th, .list td { padding-inline: var(--space-1); }
+  .lessons > div { columns: 1; }
+  .positions li { grid-template-columns: 1fr; }
+}

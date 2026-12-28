@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 LISTING_URL = "https://www.cmf.tn/?q=valeurs-liquidatives-des-titres-opcvm&page={page}"
 CRAWL_DELAY_SECONDS = 10.0  # Crawl-delay in https://www.cmf.tn/robots.txt
-USER_AGENT = "invesit-data-fetcher/0.1 (educational, non-commercial)"
+USER_AGENT = "educational-data-fetcher/0.1 (non-commercial)"
 RAW_DIR = Path(__file__).resolve().parent / "raw" / "cmf_vl"
 MAX_PAGES = 400
 DEFAULT_YEARS = 3

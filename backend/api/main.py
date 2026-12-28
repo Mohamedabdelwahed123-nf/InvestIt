@@ -5,6 +5,8 @@ Demo without Docker or an API key: CHECKPOINTER=memory API_DATA=sample LLM_PROVI
 
 Routes: POST /chat (SSE), GET /funds, GET /funds/{fund_id}/stats, GET /health,
 GET /market, GET /market/news, POST /market/votes, POST /market/suggestions (everyday prices).
+GET /bourse, GET /bourse/news, GET /bourse/stocks/{ticker}, POST /bourse/portfolio,
+POST /bourse/alerts (Tunis stock exchange, pretend portfolio).
 """
 
 import time
@@ -16,7 +18,7 @@ from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from backend.api import errors, market
+from backend.api import bourse, errors, market
 from backend.api.bodylimit import BodySizeLimitMiddleware
 from backend.api.chat import stream_turn
 from backend.api.ratelimit import RateLimitMiddleware, SlidingWindowLimiter
@@ -150,6 +152,7 @@ def create_app(settings: Settings | None = None, resources: ApiResources | None 
     )
     _add_routes(app)
     app.include_router(market.router)
+    app.include_router(bourse.router)
     return app
 
 

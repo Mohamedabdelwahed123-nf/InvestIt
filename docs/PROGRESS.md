@@ -671,3 +671,39 @@
 ### Decisions for the owner
 1. Review suggested products from time to time: `make market ARGS=--suggestions`.
 2. Update `backend/market/official_prices.csv` when the State changes fuel prices.
+
+## Day 14 — Tunis stock exchange, with pretend money (2026-12-28)
+
+### What was done
+- **Exchange page (`/bourse`):** Tunindex over a year, largest moves of the last session, every share
+  with its history, lowest, highest and worst fall.
+- **Pretend portfolio:** 10,000 dinars, exact Decimal cash, 1% of fees per order (an assumption),
+  average cost, gain or loss, and the same money in the average CMF bond fund.
+- **Alerts:** the reader chooses a price; checked when the page is opened.
+- **Company news:** IlBoursa and Tustex headlines, linked to the companies they name.
+- **Six short lessons**, with the source of every figure.
+- **Left out on purpose:** buy or sell signals, forecasts, real orders, forex and crypto.
+- The requests sent to other sites no longer name the project.
+
+### Data checks
+- IlBoursa accepts three calendar months per file. Shares without a trade in a period have no file.
+- One misprint found in the real files (CITY CARS, 2026-04-27: 8.950 between 21.330 and 22.920). Such
+  a price is left out when the day before and the day after agree with each other.
+- A share not traded for 30 days cannot be ordered.
+
+### Test results
+- Backend: 745 passed, 17 skipped (no database, no live model), coverage 97%. Ruff clean.
+- Frontend: 141 tests, types, lint and build OK. E2E 10/10 (desktop and phone).
+- Real data: 75 shares, one year, session of 2026-12-25.
+
+### Known limits
+- Closing prices only, one year of history, dividends not counted.
+- A misprint on the very last day cannot be detected before the next session.
+- The files do not announce splits or free shares. After a move above 25% between two trades (6
+  shares this year, for example Tunis Re in September), the page warns and shows no yearly gain nor
+  comparison. The pretend portfolio warns too but cannot correct the number of shares.
+
+### Decisions for the owner
+1. **Before going public:** ask IlBoursa or the exchange for permission to show the prices. The
+   official site sells its price history.
+2. Replace the 1% fee with a real broker's rate if one is known.
