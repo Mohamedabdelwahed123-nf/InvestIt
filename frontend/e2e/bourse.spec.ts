@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 test("a learner places a pretend order and sets an alert", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Bourse" }).click();
+  await page.getByRole("link", { name: "Bourse", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Bourse de Tunis" })).toBeVisible();
   await expect(page.getByText(/ces entreprises et ces cours sont fictifs/)).toBeVisible();
   await expect(page.getByRole("region", { name: /Tunindex/ })).toContainText("sur un an");

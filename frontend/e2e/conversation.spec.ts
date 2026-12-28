@@ -35,7 +35,7 @@ test("a saver gets both plans, the past outcomes and the disclaimer", async ({ p
   await expect(disclaimer).toContainText("not advice");
 
   // Kept as a test artifact for visual review (and the README).
-  await page.screenshot({ path: test.info().outputPath("results.png"), fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("results.png"), fullPage: true, scale: "css" });
 });
 
 test("the interface switches to English", async ({ page }) => {
