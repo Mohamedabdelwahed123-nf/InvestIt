@@ -50,7 +50,14 @@ hors ligne. Ce qui est dans `.env` est toujours prioritaire.
 
 Status: backend complete (Days 1–10); website (Day 11); free local AI through Ollama (Day 12);
 real CMF fund prices and everyday prices (Day 13); Tunis exchange (Day 14); Investir page for
-phones, with ten years of the Tunindex (Day 15).
+phones, with ten years of the Tunindex (Day 15); ready to be put online (Day 16).
+
+## Put it online / Mettre en ligne
+One small server, free software, HTTPS included: follow [docs/DEPLOY.md](docs/DEPLOY.md).
+The exchange prices stay hidden there until their owner allows them.
+
+Un seul petit serveur, logiciels gratuits, HTTPS compris : suivez le guide. Les prix de la Bourse y
+restent cachés jusqu'à l'autorisation de leur propriétaire.
 
 ## Website / Site web
 FR — Un chat en français (anglais en un clic) : il pose les questions, puis affiche les deux plans,

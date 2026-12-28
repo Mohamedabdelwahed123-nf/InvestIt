@@ -740,3 +740,39 @@
 
 ### Decisions for the owner
 1. The permission for the exchange prices (Day 14) now also covers the ten years of the index.
+
+## Day 16 — Ready to be put online (2026-12-28)
+
+Nothing is online yet: the server, the domain and the permissions are the owner's.
+
+### What was done
+- **One-server deployment** (`deploy/`, guide in `docs/DEPLOY.md`): website, API, evening refresh and
+  Caddy for HTTPS. Containers do not run as root and only Caddy is reachable.
+- **Exchange switch:** `EXCHANGE_ENABLED=false` removes the prices from the API and every trace of
+  them from the site. It is the default of the public site.
+- **Without AI, no pretending:** the site then says the answer is written without AI, and visitors read
+  the plain text made by the calculator, never a technical message.
+- **Privacy page** in French and English. It follows the real settings (which AI, which company).
+- **Privacy in the code:** conversations stay in memory and are deleted after a day; addresses too. The
+  API refuses to start in public with SAMPLE prices, saved conversations or tracing.
+- **Protection:** security headers, daily limits on votes and suggestions, at most 4 conversations
+  computed at once, API manual closed.
+- **Fresh data without a restart**, a backup of the votes, a real 404 page, an error page, a sitemap.
+- **CI starts the whole public site** and checks it from outside (`deploy/check.sh`).
+
+### Test results
+- Backend: 793 passed, 17 skipped (no database, no live model), coverage 97%. Ruff clean.
+- Frontend: types, lint, unit tests (coverage 95%) and build OK. E2E 36/36 on desktop, Android size
+  and iPhone size.
+- The public form was run on this computer with the real fund prices and looked at on both sizes.
+
+### Known limits
+- One API process: enough for a first version, not for several servers.
+- Never tried on a real server with a real domain, nor on a real iPhone.
+
+### Decisions for the owner
+1. A server and a domain name (the only costs).
+2. Written permission for the exchange prices, or leave them hidden.
+3. No AI, a local model, or a paid company.
+4. A name and a contact address for the privacy page.
+5. Ask a lawyer about the INPDP and the CMF's rules.
